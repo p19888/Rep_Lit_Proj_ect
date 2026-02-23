@@ -24,12 +24,12 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
             className="flex items-center gap-4 cursor-pointer group"
             onClick={() => setLocation(user?.role === 'admin' ? '/admin' : '/employee')}
           >
-            <div className="flex items-center justify-center transition-transform group-hover:scale-105">
-              <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-10 w-auto object-contain" />
+            <div className="flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_15px_rgba(201,255,255,0.3)]">
+              <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-12 w-auto object-contain filter drop-shadow-sm" />
             </div>
             <div className="hidden sm:block border-l border-white/10 pl-4">
               <h1 className="font-display font-extrabold text-xl leading-tight tracking-tighter text-white">SECURIPORT</h1>
-              <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-black">Sierra Leone Medical Tracker</p>
+              <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-black">Sierra Leone Medical Tracker Portal</p>
             </div>
           </div>
 
