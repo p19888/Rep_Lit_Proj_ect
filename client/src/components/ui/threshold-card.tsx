@@ -59,7 +59,7 @@ export function ThresholdCard({ totalSpent, threshold, deductedAmount = 0 }: Thr
       </div>
 
       <div className="space-y-2 relative z-10">
-        <div className="flex justify-between text-sm">
+        <div className="flex justify-between text-sm mb-1">
           <span className="text-muted-foreground">Usage</span>
           <span className="font-medium text-white">{percentage.toFixed(1)}%</span>
         </div>
@@ -68,11 +68,34 @@ export function ThresholdCard({ totalSpent, threshold, deductedAmount = 0 }: Thr
           className="h-3 bg-white/5"
           indicatorClassName={isOver ? 'bg-destructive' : 'bg-success'}
         />
-        {isOver && (
-          <p className="text-sm text-destructive mt-3 font-medium">
-            Exceeded allowance by {formatCurrency(effectiveSpent - threshold)}
-          </p>
-        )}
+
+        <div className="pt-4 space-y-2 border-t border-white/5 mt-4">
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Medical Threshold</span>
+            <span className="font-semibold text-white">{formatCurrency(threshold)}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Total Spent</span>
+            <span className="font-medium text-white">{formatCurrency(effectiveSpent)}</span>
+          </div>
+          {deductedAmount > 0 && (
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Salary Deducted</span>
+              <span className="font-medium text-amber-400">−{formatCurrency(deductedAmount)}</span>
+            </div>
+          )}
+          {isOver ? (
+            <div className="flex justify-between text-sm pt-1 border-t border-destructive/20">
+              <span className="text-destructive font-semibold">Exceeded By</span>
+              <span className="font-bold text-destructive">{formatCurrency(effectiveSpent - threshold)}</span>
+            </div>
+          ) : (
+            <div className="flex justify-between text-sm pt-1 border-t border-white/5">
+              <span className="text-muted-foreground">Remaining</span>
+              <span className="font-semibold text-success">{formatCurrency(threshold - effectiveSpent)}</span>
+            </div>
+          )}
+        </div>
       </div>
     </Card>
   );

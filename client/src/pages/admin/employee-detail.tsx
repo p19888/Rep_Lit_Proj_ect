@@ -136,6 +136,7 @@ export default function EmployeeDetail() {
                   <Button
                     variant="outline"
                     className="border-amber-500/40 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
+                    onClick={() => setDeductionAmount((excessAmount / 100).toFixed(2))}
                     data-testid="button-record-deduction"
                   >
                     <MinusCircle className="w-4 h-4 mr-2" />
