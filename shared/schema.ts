@@ -1,18 +1,64 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// === TABLE DEFINITIONS ===
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  name: text("name").notNull(),
+  role: text("role").notNull().default("employee"), // 'admin' | 'employee'
+  requirePasswordChange: boolean("require_password_change").notNull().default(true),
+  medicalThreshold: integer("medical_threshold").notNull().default(0), // in currency/cents
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const medicalRecords = pgTable("medical_records", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull().references(() => users.id),
+  visitDate: timestamp("visit_date").notNull().defaultNow(),
+  description: text("description").notNull(),
+  amount: integer("amount").notNull(), // cost of visit
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
+// === RELATIONS ===
+export const usersRelations = relations(users, ({ many }) => ({
+  medicalRecords: many(medicalRecords),
+}));
+
+export const medicalRecordsRelations = relations(medicalRecords, ({ one }) => ({
+  employee: one(users, {
+    fields: [medicalRecords.employeeId],
+    references: [users.id],
+  }),
+}));
+
+// === BASE SCHEMAS ===
+export const insertUserSchema = createInsertSchema(users).omit({ id: true });
+export const insertMedicalRecordSchema = createInsertSchema(medicalRecords).omit({ id: true, visitDate: true });
+
+// === EXPLICIT API CONTRACT TYPES ===
+
+// Base types
 export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type MedicalRecord = typeof medicalRecords.$inferSelect;
+export type InsertMedicalRecord = z.infer<typeof insertMedicalRecordSchema>;
+
+// Request types
+export type CreateEmployeeRequest = Omit<InsertUser, "role" | "requirePasswordChange">;
+export type UpdatePasswordRequest = { password: z.infer<typeof insertUserSchema.shape.password> };
+export type CreateMedicalRecordRequest = InsertMedicalRecord;
+
+// Response types
+// Avoid sending password back
+export type UserResponse = Omit<User, "password"> & { totalSpent?: number };
+export type MedicalRecordResponse = MedicalRecord;
+
+// Auth
+export const loginSchema = z.object({
+  username: z.string(),
+  password: z.string(),
+});
+export type LoginRequest = z.infer<typeof loginSchema>;
