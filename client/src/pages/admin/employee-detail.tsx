@@ -1,43 +1,53 @@
 import { useParams, Link } from "wouter";
 import { useEmployee } from "@/hooks/use-employees";
-import { useMedicalRecords, useCreateMedicalRecord } from "@/hooks/use-medical-records";
+import { useMedicalRecords, useCreateMedicalRecord, useDeleteMedicalRecord } from "@/hooks/use-medical-records";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ThresholdCard } from "@/components/ui/threshold-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Calendar, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 
 export default function EmployeeDetail() {
   const { id } = useParams<{ id: string }>();
   const employeeId = parseInt(id, 10);
-  
+
   const { data: employee, isLoading: isEmpLoading } = useEmployee(employeeId);
   const { data: records, isLoading: isRecLoading } = useMedicalRecords(employeeId);
   const createRecord = useCreateMedicalRecord(employeeId);
-  
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const deleteRecord = useDeleteMedicalRecord(employeeId);
+
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [formData, setFormData] = useState({ description: "", amount: "" });
+
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; description: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createRecord.mutate(
       {
         description: formData.description,
-        amount: Math.round(parseFloat(formData.amount) * 100),
+        amount: Math.round(parseFloat(formData.amount)),
       },
       {
         onSuccess: () => {
-          setIsDialogOpen(false);
+          setIsAddDialogOpen(false);
           setFormData({ description: "", amount: "" });
-        }
+        },
       }
     );
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteRecord.mutate(deleteTarget.id, {
+      onSuccess: () => setDeleteTarget(null),
+    });
   };
 
   const formatCurrency = (cents: number) => {
@@ -45,7 +55,13 @@ export default function EmployeeDetail() {
   };
 
   if (isEmpLoading || isRecLoading) {
-    return <AppLayout><div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div></AppLayout>;
+    return (
+      <AppLayout>
+        <div className="flex justify-center p-12">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </AppLayout>
+    );
   }
 
   if (!employee) return <AppLayout title="Not Found" />;
@@ -61,9 +77,11 @@ export default function EmployeeDetail() {
             <h2 className="text-3xl font-display font-bold text-white tracking-tight">{employee.name}</h2>
             <p className="text-muted-foreground mt-1">@{employee.username}</p>
           </div>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+
+          {/* Add Record Dialog */}
+          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+              <Button className="bg-primary text-primary-foreground shadow-lg shadow-primary/20" data-testid="button-add-record">
                 <Plus className="w-4 h-4 mr-2" />
                 Add Record
               </Button>
@@ -71,17 +89,37 @@ export default function EmployeeDetail() {
             <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
               <DialogHeader>
                 <DialogTitle className="text-xl font-display">Log Medical Visit</DialogTitle>
+                <DialogDescription className="text-muted-foreground text-sm">
+                  Enter the details for this medical visit record.
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                 <div className="space-y-2">
                   <Label>Description / Reason</Label>
-                  <Input required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="bg-black/20 border-white/10" placeholder="General Checkup" />
+                  <Input
+                    required
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    className="bg-black/20 border-white/10"
+                    placeholder="General Checkup"
+                    data-testid="input-description"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Cost (SLL)</Label>
-                  <Input required type="number" step="1" min="0" value={formData.amount} onChange={e => setFormData({...formData, amount: e.target.value})} className="bg-black/20 border-white/10" placeholder="150000" />
+                  <Input
+                    required
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={formData.amount}
+                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                    className="bg-black/20 border-white/10"
+                    placeholder="150000"
+                    data-testid="input-amount"
+                  />
                 </div>
-                <Button type="submit" className="w-full mt-2" disabled={createRecord.isPending}>
+                <Button type="submit" className="w-full mt-2" disabled={createRecord.isPending} data-testid="button-save-record">
                   {createRecord.isPending ? "Saving..." : "Save Record"}
                 </Button>
               </form>
@@ -90,20 +128,61 @@ export default function EmployeeDetail() {
         </div>
       </div>
 
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-display flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" />
+              Delete Record
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground text-sm mt-2">
+              Are you sure you want to permanently delete this record?
+              <span className="block mt-2 text-white font-medium">"{deleteTarget?.description}"</span>
+              <span className="block mt-1 text-xs text-muted-foreground">This action cannot be undone.</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3 mt-4">
+            <Button
+              variant="outline"
+              className="flex-1 border-white/10"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleteRecord.isPending}
+              data-testid="button-cancel-delete"
+            >
+              Cancel
+            </Button>
+            <Button
+              className="flex-1 bg-destructive hover:bg-destructive/90 text-white"
+              onClick={handleConfirmDelete}
+              disabled={deleteRecord.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteRecord.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete Record"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
-          <ThresholdCard 
-            totalSpent={employee.totalSpent || 0} 
-            threshold={employee.medicalThreshold} 
+          <ThresholdCard
+            totalSpent={employee.totalSpent || 0}
+            threshold={employee.medicalThreshold}
           />
         </div>
-        
+
         <div className="lg:col-span-2">
           <Card className="border-white/5 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl">
             <div className="p-6 border-b border-white/5 bg-white/[0.02]">
               <h3 className="font-display font-semibold text-lg flex items-center gap-2">
                 <FileText className="w-5 h-5 text-primary" />
                 Visitation History
+                {records && records.length > 0 && (
+                  <span className="ml-auto text-xs font-normal text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
+                    {records.length} record{records.length !== 1 ? 's' : ''}
+                  </span>
+                )}
               </h3>
             </div>
             <Table>
@@ -112,18 +191,19 @@ export default function EmployeeDetail() {
                   <TableHead className="font-semibold text-white w-32">Date</TableHead>
                   <TableHead className="font-semibold text-white">Description</TableHead>
                   <TableHead className="font-semibold text-white text-right">Amount</TableHead>
+                  <TableHead className="w-12"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {!records || records.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center py-12 text-muted-foreground border-white/5">
+                    <TableCell colSpan={4} className="text-center py-12 text-muted-foreground border-white/5">
                       No medical records logged yet.
                     </TableCell>
                   </TableRow>
                 ) : (
                   records.map((record) => (
-                    <TableRow key={record.id} className="border-white/5 hover:bg-white/[0.02]">
+                    <TableRow key={record.id} className="border-white/5 hover:bg-white/[0.02] group" data-testid={`row-record-${record.id}`}>
                       <TableCell className="text-muted-foreground whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-3.5 h-3.5" />
@@ -132,6 +212,16 @@ export default function EmployeeDetail() {
                       </TableCell>
                       <TableCell className="font-medium text-white">{record.description}</TableCell>
                       <TableCell className="text-right font-semibold">{formatCurrency(record.amount)}</TableCell>
+                      <TableCell>
+                        <button
+                          onClick={() => setDeleteTarget({ id: record.id, description: record.description })}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          title="Delete record"
+                          data-testid={`button-delete-record-${record.id}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </TableCell>
                     </TableRow>
                   ))
                 )}

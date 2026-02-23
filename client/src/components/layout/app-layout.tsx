@@ -58,11 +58,15 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="border border-white/10 hover:bg-white/5 hover:text-white text-muted-foreground"
+                  className={`border hover:bg-white/5 hover:text-white transition-colors ${
+                    user.role === 'admin'
+                      ? 'border-primary/30 text-primary hover:border-primary/60'
+                      : 'border-white/10 text-muted-foreground'
+                  }`}
                   data-testid="link-settings"
                 >
                   <Settings className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Settings</span>
+                  <span className="hidden sm:inline">{user.role === 'admin' ? 'Account & Password' : 'Settings'}</span>
                 </Button>
               </Link>
             )}

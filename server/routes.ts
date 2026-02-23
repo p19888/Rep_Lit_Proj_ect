@@ -302,6 +302,18 @@ export async function registerRoutes(
     }
   });
 
+  // Delete medical record (admin only)
+  app.delete('/api/medical-records/:id', requireAdmin, async (req, res) => {
+    try {
+      const recordId = Number(req.params.id);
+      if (isNaN(recordId)) return res.status(400).json({ message: "Invalid record ID" });
+      await storage.deleteMedicalRecord(recordId);
+      res.json({ message: "Record deleted successfully" });
+    } catch (err) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // Setup seed data
   seedDatabase().catch(console.error);
 

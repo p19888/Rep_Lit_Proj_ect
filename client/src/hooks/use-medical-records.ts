@@ -16,6 +16,30 @@ export function useMedicalRecords(employeeId: number) {
   });
 }
 
+export function useDeleteMedicalRecord(employeeId: number) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (recordId: number) => {
+      const res = await fetch(`/api/medical-records/${recordId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error("Failed to delete record");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.medicalRecords.listByEmployee.path, employeeId] });
+      queryClient.invalidateQueries({ queryKey: [api.employees.get.path, employeeId] });
+      queryClient.invalidateQueries({ queryKey: [api.employees.list.path] });
+      toast({ title: "Record Deleted", description: "The medical record has been removed." });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to delete record.", variant: "destructive" });
+    }
+  });
+}
+
 export function useCreateMedicalRecord(employeeId: number) {
   const queryClient = useQueryClient();
   const { toast } = useToast();

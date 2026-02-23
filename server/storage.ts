@@ -11,6 +11,7 @@ export interface IStorage {
   getEmployees(): Promise<User[]>;
   createMedicalRecord(record: InsertMedicalRecord): Promise<MedicalRecord>;
   getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]>;
+  deleteMedicalRecord(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -48,6 +49,10 @@ export class DatabaseStorage implements IStorage {
 
   async getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]> {
     return await db.select().from(medicalRecords).where(eq(medicalRecords.employeeId, employeeId)).orderBy(medicalRecords.visitDate);
+  }
+
+  async deleteMedicalRecord(id: number): Promise<void> {
+    await db.delete(medicalRecords).where(eq(medicalRecords.id, id));
   }
 }
 
