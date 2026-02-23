@@ -1,8 +1,8 @@
 import { ReactNode } from "react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { Shield, LogOut, User as UserIcon, Activity } from "lucide-react";
-import { useLocation } from "wouter";
+import { LogOut, User as UserIcon, Settings } from "lucide-react";
+import { useLocation, Link } from "wouter";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -33,9 +33,9 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             {user && (
-              <div className="hidden sm:flex items-center gap-3 mr-4 px-4 py-1.5 rounded-full bg-white/5 border border-white/5">
+              <div className="hidden sm:flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/5 border border-white/5">
                 <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
                   <UserIcon className="w-3.5 h-3.5 text-primary-foreground" />
                 </div>
@@ -45,15 +45,29 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
                 </div>
               </div>
             )}
+            {user && (
+              <Link href={user.role === 'admin' ? '/admin/settings' : '/employee/settings'}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="border border-white/10 hover:bg-white/5 hover:text-white text-muted-foreground"
+                  data-testid="link-settings"
+                >
+                  <Settings className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Settings</span>
+                </Button>
+              </Link>
+            )}
             <Button 
               variant="outline" 
               size="sm" 
               onClick={() => logout.mutate()}
               disabled={logout.isPending}
               className="border-white/10 hover:bg-white/5 hover:text-white"
+              data-testid="button-sign-out"
             >
-              <LogOut className="w-4 h-4 mr-2" />
-              Sign Out
+              <LogOut className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Sign Out</span>
             </Button>
           </div>
         </div>

@@ -9,10 +9,13 @@ import { Loader2 } from "lucide-react";
 // Pages
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
+import ForgotPassword from "@/pages/forgot-password";
 import ChangePassword from "@/pages/change-password";
 import AdminDashboard from "@/pages/admin/dashboard";
+import AdminSettings from "@/pages/admin/settings";
 import EmployeeDetail from "@/pages/admin/employee-detail";
 import EmployeeDashboard from "@/pages/employee/dashboard";
+import EmployeeSettings from "@/pages/employee/settings";
 
 // Protected Route Wrapper
 function ProtectedRoute({ 
@@ -67,9 +70,13 @@ function Router() {
     <Switch>
       <Route path="/" component={AuthRoute} />
       <Route path="/change-password" component={ChangePassword} />
+      <Route path="/forgot-password" component={ForgotPassword} />
       
       <Route path="/admin">
         {() => <ProtectedRoute component={AdminDashboard} allowedRole="admin" />}
+      </Route>
+      <Route path="/admin/settings">
+        {() => <ProtectedRoute component={AdminSettings} allowedRole="admin" />}
       </Route>
       <Route path="/admin/employee/:id">
         {() => <ProtectedRoute component={EmployeeDetail} allowedRole="admin" />}
@@ -77,6 +84,9 @@ function Router() {
       
       <Route path="/employee">
         {() => <ProtectedRoute component={EmployeeDashboard} allowedRole="employee" />}
+      </Route>
+      <Route path="/employee/settings">
+        {() => <ProtectedRoute component={EmployeeSettings} allowedRole="employee" />}
       </Route>
 
       <Route component={NotFound} />

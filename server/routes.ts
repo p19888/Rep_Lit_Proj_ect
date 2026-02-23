@@ -121,6 +121,90 @@ export async function registerRoutes(
     }
   });
 
+  // Update profile (username and/or password) - requires current password
+  app.post(api.auth.updateProfile.path, requireAuth, async (req, res) => {
+    try {
+      const { currentPassword, newUsername, newPassword } = api.auth.updateProfile.input.parse(req.body);
+      const user = req.user as any;
+
+      if (user.password !== hashPassword(currentPassword)) {
+        return res.status(401).json({ message: "Current password is incorrect" });
+      }
+
+      if (!newUsername && !newPassword) {
+        return res.status(400).json({ message: "Provide a new username or password" });
+      }
+
+      const updates: any = {};
+      if (newUsername && newUsername !== user.username) {
+        const existing = await storage.getUserByUsername(newUsername);
+        if (existing) return res.status(400).json({ message: "Username already taken", field: "newUsername" });
+        updates.username = newUsername;
+      }
+      if (newPassword) {
+        updates.password = hashPassword(newPassword);
+      }
+
+      const updatedUser = await storage.updateUser(user.id, updates);
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      res.json({ ...userWithoutPassword, totalSpent: await getTotalSpent(updatedUser.id) });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  // Set security question and answer
+  app.post(api.auth.setSecurityQuestion.path, requireAuth, async (req, res) => {
+    try {
+      const { question, answer } = api.auth.setSecurityQuestion.input.parse(req.body);
+      const user = req.user as any;
+      const updatedUser = await storage.updateUser(user.id, {
+        securityQuestion: question,
+        securityAnswer: hashPassword(answer.toLowerCase().trim()),
+      });
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      res.json({ ...userWithoutPassword, totalSpent: await getTotalSpent(updatedUser.id) });
+    } catch (err) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Get security question by username (public)
+  app.get('/api/auth/security-question', async (req, res) => {
+    const { username } = req.query as { username?: string };
+    if (!username) return res.status(400).json({ message: "Username is required" });
+    const user = await storage.getUserByUsername(username);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json({ question: user.securityQuestion ?? null });
+  });
+
+  // Reset password via security question (public)
+  app.post(api.auth.resetPassword.path, async (req, res) => {
+    try {
+      const { username, securityAnswer, newPassword } = api.auth.resetPassword.input.parse(req.body);
+      const user = await storage.getUserByUsername(username);
+      if (!user) return res.status(404).json({ message: "User not found" });
+      if (!user.securityQuestion || !user.securityAnswer) {
+        return res.status(400).json({ message: "No security question set for this account. Please contact your admin." });
+      }
+      if (user.securityAnswer !== hashPassword(securityAnswer.toLowerCase().trim())) {
+        return res.status(400).json({ message: "Security answer is incorrect" });
+      }
+      await storage.updateUser(user.id, { password: hashPassword(newPassword) });
+      res.json({ message: "Password reset successfully. You can now log in." });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
   app.get(api.employees.list.path, requireAdmin, async (req, res) => {
     const employees = await storage.getEmployees();
     const employeesWithSpent = await Promise.all(

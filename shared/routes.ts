@@ -65,6 +65,54 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    updateProfile: {
+      method: 'POST' as const,
+      path: '/api/auth/update-profile' as const,
+      input: z.object({
+        currentPassword: z.string().min(1),
+        newUsername: z.string().min(3).optional(),
+        newPassword: z.string().min(6).optional(),
+      }),
+      responses: {
+        200: userResponseSchema,
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    setSecurityQuestion: {
+      method: 'POST' as const,
+      path: '/api/auth/set-security' as const,
+      input: z.object({
+        question: z.string().min(1),
+        answer: z.string().min(1),
+      }),
+      responses: {
+        200: userResponseSchema,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getSecurityQuestion: {
+      method: 'GET' as const,
+      path: '/api/auth/security-question' as const,
+      responses: {
+        200: z.object({ question: z.string().nullable() }),
+        404: errorSchemas.notFound,
+      },
+    },
+    resetPassword: {
+      method: 'POST' as const,
+      path: '/api/auth/reset-password' as const,
+      input: z.object({
+        username: z.string().min(1),
+        securityAnswer: z.string().min(1),
+        newPassword: z.string().min(6),
+      }),
+      responses: {
+        200: z.object({ message: z.string() }),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
   },
   employees: {
     list: {

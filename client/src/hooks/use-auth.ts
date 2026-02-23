@@ -105,3 +105,54 @@ export function useChangePassword() {
     }
   });
 }
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (data: { currentPassword: string; newUsername?: string; newPassword?: string }) => {
+      const res = await fetch(api.auth.updateProfile.path, {
+        method: api.auth.updateProfile.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message || "Failed to update profile");
+      return body;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData([api.auth.me.path], data);
+      toast({ title: "Profile updated", description: "Your changes have been saved." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
+    }
+  });
+}
+
+export function useSetSecurityQuestion() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (data: { question: string; answer: string }) => {
+      const res = await fetch(api.auth.setSecurityQuestion.path, {
+        method: api.auth.setSecurityQuestion.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message || "Failed to save security question");
+      return body;
+    },
+    onSuccess: () => {
+      toast({ title: "Security question saved", description: "Your recovery question has been set." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  });
+}

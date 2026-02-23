@@ -1,0 +1,236 @@
+import { useState } from "react";
+import { AppLayout } from "@/components/layout/app-layout";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/hooks/use-auth";
+import { useUpdateProfile, useSetSecurityQuestion } from "@/hooks/use-auth";
+import { UserCog, KeyRound, ShieldQuestion, Loader2, CheckCircle2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const SECURITY_QUESTIONS = [
+  "What was the name of your first pet?",
+  "What city were you born in?",
+  "What is your mother's maiden name?",
+  "What was the name of your primary school?",
+  "What was the make of your first car?",
+  "What is the name of the street you grew up on?",
+  "What was your childhood nickname?",
+];
+
+export default function AdminSettings() {
+  const { user } = useAuth();
+  const updateProfile = useUpdateProfile();
+  const setSecurityQuestion = useSetSecurityQuestion();
+
+  const [profileForm, setProfileForm] = useState({
+    currentPassword: "",
+    newUsername: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [profileError, setProfileError] = useState("");
+
+  const [securityForm, setSecurityForm] = useState({
+    question: "",
+    answer: "",
+    confirmAnswer: "",
+  });
+  const [securityError, setSecurityError] = useState("");
+
+  const handleProfileSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileError("");
+
+    if (!profileForm.newUsername && !profileForm.newPassword) {
+      setProfileError("Enter a new username or a new password.");
+      return;
+    }
+    if (profileForm.newPassword && profileForm.newPassword !== profileForm.confirmPassword) {
+      setProfileError("New passwords do not match.");
+      return;
+    }
+    if (profileForm.newPassword && profileForm.newPassword.length < 6) {
+      setProfileError("New password must be at least 6 characters.");
+      return;
+    }
+
+    updateProfile.mutate(
+      {
+        currentPassword: profileForm.currentPassword,
+        newUsername: profileForm.newUsername || undefined,
+        newPassword: profileForm.newPassword || undefined,
+      },
+      {
+        onSuccess: () => {
+          setProfileForm({ currentPassword: "", newUsername: "", newPassword: "", confirmPassword: "" });
+        },
+        onError: (err: any) => setProfileError(err.message),
+      }
+    );
+  };
+
+  const handleSecuritySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSecurityError("");
+
+    if (!securityForm.question) {
+      setSecurityError("Please select a security question.");
+      return;
+    }
+    if (securityForm.answer !== securityForm.confirmAnswer) {
+      setSecurityError("Answers do not match.");
+      return;
+    }
+
+    setSecurityQuestion.mutate(
+      { question: securityForm.question, answer: securityForm.answer },
+      {
+        onSuccess: () => {
+          setSecurityForm({ question: "", answer: "", confirmAnswer: "" });
+          setSecurityError("");
+        },
+        onError: (err: any) => setSecurityError(err.message),
+      }
+    );
+  };
+
+  return (
+    <AppLayout title="Account Settings" subtitle="Manage your admin credentials and security settings.">
+      <div className="max-w-2xl space-y-8">
+
+        {/* Profile Update Card */}
+        <Card className="border-white/5 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl">
+          <div className="p-6 border-b border-white/5 bg-white/[0.02]">
+            <h3 className="font-display font-semibold text-lg flex items-center gap-2 text-white">
+              <UserCog className="w-5 h-5 text-primary" />
+              Update Username or Password
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">Your current password is required to confirm any changes.</p>
+          </div>
+          <form onSubmit={handleProfileSubmit} className="p-6 space-y-5">
+            <div className="space-y-2">
+              <Label>Current Password <span className="text-destructive">*</span></Label>
+              <Input
+                type="password"
+                required
+                data-testid="input-current-password"
+                value={profileForm.currentPassword}
+                onChange={e => setProfileForm({ ...profileForm, currentPassword: e.target.value })}
+                className="bg-black/20 border-white/10"
+                placeholder="Enter your current password"
+              />
+            </div>
+
+            <Separator className="border-white/5" />
+
+            <div className="space-y-2">
+              <Label>New Username <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Input
+                type="text"
+                data-testid="input-new-username"
+                value={profileForm.newUsername}
+                onChange={e => setProfileForm({ ...profileForm, newUsername: e.target.value })}
+                className="bg-black/20 border-white/10"
+                placeholder={user?.username || "Enter new username"}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>New Password <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                <Input
+                  type="password"
+                  data-testid="input-new-password"
+                  value={profileForm.newPassword}
+                  onChange={e => setProfileForm({ ...profileForm, newPassword: e.target.value })}
+                  className="bg-black/20 border-white/10"
+                  placeholder="Min. 6 characters"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Confirm New Password</Label>
+                <Input
+                  type="password"
+                  data-testid="input-confirm-password"
+                  value={profileForm.confirmPassword}
+                  onChange={e => setProfileForm({ ...profileForm, confirmPassword: e.target.value })}
+                  className="bg-black/20 border-white/10"
+                  placeholder="Repeat new password"
+                />
+              </div>
+            </div>
+
+            {profileError && <p className="text-sm text-destructive font-medium">{profileError}</p>}
+
+            <Button type="submit" className="w-full bg-primary" disabled={updateProfile.isPending} data-testid="button-update-profile">
+              {updateProfile.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
+            </Button>
+          </form>
+        </Card>
+
+        {/* Security Question Card */}
+        <Card className="border-white/5 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl">
+          <div className="p-6 border-b border-white/5 bg-white/[0.02]">
+            <h3 className="font-display font-semibold text-lg flex items-center gap-2 text-white">
+              <ShieldQuestion className="w-5 h-5 text-primary" />
+              Security Question
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">Set a security question so you can recover access if needed.</p>
+          </div>
+          <form onSubmit={handleSecuritySubmit} className="p-6 space-y-5">
+            <div className="space-y-2">
+              <Label>Security Question</Label>
+              <Select value={securityForm.question} onValueChange={v => setSecurityForm({ ...securityForm, question: v })}>
+                <SelectTrigger className="bg-black/20 border-white/10" data-testid="select-security-question">
+                  <SelectValue placeholder="Choose a question..." />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-white/10">
+                  {SECURITY_QUESTIONS.map(q => (
+                    <SelectItem key={q} value={q}>{q}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Your Answer</Label>
+                <Input
+                  type="password"
+                  required
+                  data-testid="input-security-answer"
+                  value={securityForm.answer}
+                  onChange={e => setSecurityForm({ ...securityForm, answer: e.target.value })}
+                  className="bg-black/20 border-white/10"
+                  placeholder="Your answer"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Confirm Answer</Label>
+                <Input
+                  type="password"
+                  required
+                  data-testid="input-confirm-answer"
+                  value={securityForm.confirmAnswer}
+                  onChange={e => setSecurityForm({ ...securityForm, confirmAnswer: e.target.value })}
+                  className="bg-black/20 border-white/10"
+                  placeholder="Repeat answer"
+                />
+              </div>
+            </div>
+
+            {securityError && <p className="text-sm text-destructive font-medium">{securityError}</p>}
+
+            <Button type="submit" className="w-full bg-primary" disabled={setSecurityQuestion.isPending} data-testid="button-save-security">
+              {setSecurityQuestion.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Security Question"}
+            </Button>
+          </form>
+        </Card>
+
+      </div>
+    </AppLayout>
+  );
+}

@@ -3,7 +3,8 @@ import { useLogin } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -75,6 +76,7 @@ export default function Login() {
             type="submit" 
             className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-300 hover:shadow-xl hover:shadow-primary/30"
             disabled={login.isPending}
+            data-testid="button-sign-in"
           >
             {login.isPending ? (
               <Loader2 className="w-5 h-5 animate-spin" />
@@ -82,6 +84,12 @@ export default function Login() {
               "Sign In"
             )}
           </Button>
+
+          <div className="text-center pt-2">
+            <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="link-forgot-password">
+              Forgot your password?
+            </Link>
+          </div>
         </form>
       </div>
     </div>

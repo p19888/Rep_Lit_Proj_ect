@@ -12,6 +12,8 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("employee"), // 'admin' | 'employee'
   requirePasswordChange: boolean("require_password_change").notNull().default(true),
   medicalThreshold: integer("medical_threshold").notNull().default(0), // in currency/cents
+  securityQuestion: text("security_question"),
+  securityAnswer: text("security_answer"),
 });
 
 export const medicalRecords = pgTable("medical_records", {
