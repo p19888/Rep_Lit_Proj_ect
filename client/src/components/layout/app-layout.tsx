@@ -28,8 +28,8 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
               <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-10 w-auto object-contain" />
             </div>
             <div className="hidden sm:block border-l border-white/10 pl-4">
-              <h1 className="font-display font-bold text-xl leading-tight tracking-tight text-white">Securiport</h1>
-              <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-bold">Medical Tracer</p>
+              <h1 className="font-display font-extrabold text-2xl leading-tight tracking-tighter text-white">SECURIPORT</h1>
+              <p className="text-[10px] text-primary uppercase tracking-[0.3em] font-black">Aviation Security</p>
             </div>
           </div>
 

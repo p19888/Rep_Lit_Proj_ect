@@ -26,11 +26,11 @@ export default function Login() {
           <div className="mb-6 transition-transform hover:scale-105">
             <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-16 w-auto object-contain" />
           </div>
-          <h1 className="text-3xl font-display font-bold text-white tracking-tight text-center">
+          <h1 className="text-4xl font-display font-black text-white tracking-tighter text-center uppercase">
             Securiport
           </h1>
-          <p className="text-primary mt-2 font-bold tracking-[0.2em] text-[10px] uppercase">
-            Medical Tracer Portal
+          <p className="text-primary mt-2 font-black tracking-[0.3em] text-[10px] uppercase">
+            Aviation Security Medical Portal
           </p>
         </div>
 
