@@ -40,7 +40,7 @@ export default function EmployeeDetail() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createRecord.mutate(
-      { description: formData.description, amount: Math.round(parseFloat(formData.amount)) },
+      { description: formData.description, amount: Math.round(parseFloat(formData.amount) * 100) },
       {
         onSuccess: () => {
           setIsAddDialogOpen(false);
@@ -61,7 +61,7 @@ export default function EmployeeDetail() {
     setEditTarget({
       id: record.id,
       description: record.description,
-      amount: String(record.amount),
+      amount: String(record.amount / 100),
       visitDate: format(new Date(record.visitDate), 'yyyy-MM-dd'),
     });
   };
@@ -74,7 +74,7 @@ export default function EmployeeDetail() {
         id: editTarget.id,
         data: {
           description: editTarget.description,
-          amount: Math.round(parseFloat(editTarget.amount)),
+          amount: Math.round(parseFloat(editTarget.amount) * 100),
           visitDate: new Date(editTarget.visitDate).toISOString(),
         },
       },
