@@ -12,10 +12,11 @@ export function ThresholdCard({ totalSpent, threshold }: ThresholdCardProps) {
   const percentage = Math.min((totalSpent / (threshold || 1)) * 100, 100);
   
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('en-SL', {
       style: 'currency',
-      currency: 'USD',
-    }).format(amount / 100); // Assuming stored in cents
+      currency: 'SLE',
+      currencyDisplay: 'code'
+    }).format(amount / 100).replace('SLE', 'SLL'); // Assuming stored in cents
   };
 
   return (

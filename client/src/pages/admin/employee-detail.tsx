@@ -41,7 +41,7 @@ export default function EmployeeDetail() {
   };
 
   const formatCurrency = (cents: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+    return new Intl.NumberFormat('en-SL', { style: 'currency', currency: 'SLE', currencyDisplay: 'code' }).format(cents / 100).replace('SLE', 'SLL');
   };
 
   if (isEmpLoading || isRecLoading) {
@@ -78,8 +78,8 @@ export default function EmployeeDetail() {
                   <Input required value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="bg-black/20 border-white/10" placeholder="General Checkup" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Cost (USD)</Label>
-                  <Input required type="number" step="0.01" min="0" value={formData.amount} onChange={e => setFormData({...formData, amount: e.target.value})} className="bg-black/20 border-white/10" placeholder="150.00" />
+                  <Label>Cost (SLL)</Label>
+                  <Input required type="number" step="1" min="0" value={formData.amount} onChange={e => setFormData({...formData, amount: e.target.value})} className="bg-black/20 border-white/10" placeholder="150000" />
                 </div>
                 <Button type="submit" className="w-full mt-2" disabled={createRecord.isPending}>
                   {createRecord.isPending ? "Saving..." : "Save Record"}

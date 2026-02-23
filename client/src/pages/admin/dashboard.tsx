@@ -46,7 +46,7 @@ export default function AdminDashboard() {
   ) || [];
 
   const formatCurrency = (cents: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
+    return new Intl.NumberFormat('en-SL', { style: 'currency', currency: 'SLE', currencyDisplay: 'code' }).format(cents / 100).replace('SLE', 'SLL');
   };
 
   if (isLoading) {
@@ -95,8 +95,8 @@ export default function AdminDashboard() {
                 <p className="text-xs text-muted-foreground">User will be required to change this upon first login.</p>
               </div>
               <div className="space-y-2">
-                <Label>Medical Threshold (USD)</Label>
-                <Input required type="number" step="0.01" min="0" value={formData.medicalThreshold} onChange={e => setFormData({...formData, medicalThreshold: e.target.value})} className="bg-black/20 border-white/10" placeholder="1000.00" />
+                <Label>Medical Threshold (SLL)</Label>
+                <Input required type="number" step="1" min="0" value={formData.medicalThreshold} onChange={e => setFormData({...formData, medicalThreshold: e.target.value})} className="bg-black/20 border-white/10" placeholder="1000000" />
               </div>
               <Button type="submit" className="w-full mt-2" disabled={createEmployee.isPending}>
                 {createEmployee.isPending ? "Creating..." : "Create Employee"}

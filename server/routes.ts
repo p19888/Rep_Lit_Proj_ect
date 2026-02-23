@@ -26,10 +26,16 @@ export async function registerRoutes(
   app.use(
     session({
       store: new PgSession({ pool, createTableIfMissing: true }),
-      secret: process.env.SESSION_SECRET || "securiport_secret",
-      resave: false,
-      saveUninitialized: false,
-      cookie: { maxAge: 30 * 24 * 60 * 60 * 1000 }, // 30 days
+      secret: process.env.SESSION_SECRET || "securiport_secret_key_12345",
+      resave: true,
+      saveUninitialized: true,
+      proxy: true,
+      cookie: { 
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        httpOnly: true
+      },
     })
   );
 
@@ -224,7 +230,7 @@ async function seedDatabase() {
     await storage.createUser({
       username: "admin",
       password: hashPassword("admin123"),
-      name: "System Administrator",
+      name: "Securiport Admin",
       role: "admin",
       requirePasswordChange: false,
       medicalThreshold: 0,

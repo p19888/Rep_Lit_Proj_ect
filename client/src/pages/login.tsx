@@ -23,13 +23,13 @@ export default function Login() {
 
       <div className="w-full max-w-md p-8 glass-panel rounded-3xl relative z-10 animate-in-slide">
         <div className="flex flex-col items-center mb-10">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-blue-800 flex items-center justify-center mb-6 shadow-xl shadow-primary/20">
-            <Shield className="w-8 h-8 text-white" />
+          <div className="mb-6 transition-transform hover:scale-105">
+            <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-16 w-auto object-contain" />
           </div>
           <h1 className="text-3xl font-display font-bold text-white tracking-tight text-center">
             Securiport
           </h1>
-          <p className="text-muted-foreground mt-2 font-medium tracking-wide text-sm uppercase">
+          <p className="text-primary mt-2 font-bold tracking-[0.2em] text-[10px] uppercase">
             Medical Tracer Portal
           </p>
         </div>

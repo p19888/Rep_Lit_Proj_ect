@@ -21,15 +21,15 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
       <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div 
-            className="flex items-center gap-3 cursor-pointer group"
+            className="flex items-center gap-4 cursor-pointer group"
             onClick={() => setLocation(user?.role === 'admin' ? '/admin' : '/employee')}
           >
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20 group-hover:bg-primary/20 transition-colors">
-              <Shield className="w-5 h-5 text-primary" />
+            <div className="flex items-center justify-center transition-transform group-hover:scale-105">
+              <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-10 w-auto object-contain" />
             </div>
-            <div>
-              <h1 className="font-display font-bold text-lg leading-tight tracking-tight">Securiport</h1>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">Medical Tracer</p>
+            <div className="hidden sm:block border-l border-white/10 pl-4">
+              <h1 className="font-display font-bold text-xl leading-tight tracking-tight text-white">Securiport</h1>
+              <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-bold">Medical Tracer</p>
             </div>
           </div>
 
