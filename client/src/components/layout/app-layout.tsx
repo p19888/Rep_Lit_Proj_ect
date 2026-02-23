@@ -24,8 +24,8 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
             className="flex items-center gap-4 cursor-pointer group"
             onClick={() => setLocation(user?.role === 'admin' ? '/admin' : '/employee')}
           >
-            <div className="flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_20px_rgba(201,255,255,0.4)]">
-              <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-14 w-auto object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
+            <div className="flex items-center justify-center transition-all duration-500 group-hover:scale-110">
+              <img src="/logo.png" alt="Securiport Logo" className="h-14 w-auto object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
             </div>
             <div className="hidden sm:block border-l border-white/10 pl-4">
               <h1 className="font-display font-extrabold text-xl leading-tight tracking-tighter text-white">SECURIPORT</h1>
