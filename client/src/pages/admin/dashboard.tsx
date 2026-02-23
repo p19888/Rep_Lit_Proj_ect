@@ -230,7 +230,9 @@ export default function AdminDashboard() {
             ) : (
               filteredEmployees.map((emp) => {
                 const total = emp.totalSpent || 0;
-                const isOver = total > emp.medicalThreshold;
+                const deducted = emp.deductedAmount || 0;
+                const effectiveSpent = Math.max(0, total - deducted);
+                const isOver = effectiveSpent > emp.medicalThreshold;
 
                 return (
                   <TableRow key={emp.id} className="border-white/5 hover:bg-white/[0.02] transition-colors" data-testid={`row-employee-${emp.id}`}>
@@ -239,7 +241,7 @@ export default function AdminDashboard() {
                       <div className="text-sm text-muted-foreground">@{emp.username}</div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatCurrency(emp.medicalThreshold)}</TableCell>
-                    <TableCell className="font-medium">{formatCurrency(total)}</TableCell>
+                    <TableCell className="font-medium">{formatCurrency(effectiveSpent)}</TableCell>
                     <TableCell>
                       <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                         isOver ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success'

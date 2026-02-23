@@ -334,6 +334,27 @@ export async function registerRoutes(
     }
   });
 
+  // Record salary deduction for an employee (admin only)
+  app.post('/api/employees/:id/deduction', requireAdmin, async (req, res) => {
+    try {
+      const empId = Number(req.params.id);
+      const { amount } = api.employees.recordDeduction.input.parse(req.body);
+      const employee = await storage.getUser(empId);
+      if (!employee || employee.role !== 'employee') {
+        return res.status(404).json({ message: 'Employee not found' });
+      }
+      const updated = await storage.recordDeduction(empId, amount);
+      const { password: _, ...empWithoutPassword } = updated;
+      res.json({ ...empWithoutPassword, totalSpent: await getTotalSpent(updated.id) });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  });
+
   // Delete employee (admin only) — also removes all their records
   app.delete('/api/employees/:id', requireAdmin, async (req, res) => {
     try {

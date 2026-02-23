@@ -31,9 +31,10 @@ export default function EmployeeDashboard() {
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
-          <ThresholdCard 
-            totalSpent={user.totalSpent || 0} 
-            threshold={user.medicalThreshold} 
+          <ThresholdCard
+            totalSpent={user.totalSpent || 0}
+            threshold={user.medicalThreshold}
+            deductedAmount={user.deductedAmount || 0}
           />
         </div>
         

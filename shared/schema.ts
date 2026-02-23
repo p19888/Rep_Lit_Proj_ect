@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   medicalThreshold: integer("medical_threshold").notNull().default(0), // in currency/cents
   securityQuestion: text("security_question"),
   securityAnswer: text("security_answer"),
+  deductedAmount: integer("deducted_amount").notNull().default(0),
 });
 
 export const medicalRecords = pgTable("medical_records", {

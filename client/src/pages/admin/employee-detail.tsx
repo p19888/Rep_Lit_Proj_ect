@@ -1,5 +1,5 @@
 import { useParams, Link } from "wouter";
-import { useEmployee } from "@/hooks/use-employees";
+import { useEmployee, useRecordDeduction } from "@/hooks/use-employees";
 import { useMedicalRecords, useCreateMedicalRecord, useDeleteMedicalRecord } from "@/hooks/use-medical-records";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ThresholdCard } from "@/components/ui/threshold-card";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 
@@ -21,19 +21,20 @@ export default function EmployeeDetail() {
   const { data: records, isLoading: isRecLoading } = useMedicalRecords(employeeId);
   const createRecord = useCreateMedicalRecord(employeeId);
   const deleteRecord = useDeleteMedicalRecord(employeeId);
+  const recordDeduction = useRecordDeduction(employeeId);
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [formData, setFormData] = useState({ description: "", amount: "" });
 
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; description: string } | null>(null);
 
+  const [isDeductionDialogOpen, setIsDeductionDialogOpen] = useState(false);
+  const [deductionAmount, setDeductionAmount] = useState("");
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createRecord.mutate(
-      {
-        description: formData.description,
-        amount: Math.round(parseFloat(formData.amount)),
-      },
+      { description: formData.description, amount: Math.round(parseFloat(formData.amount)) },
       {
         onSuccess: () => {
           setIsAddDialogOpen(false);
@@ -47,6 +48,17 @@ export default function EmployeeDetail() {
     if (!deleteTarget) return;
     deleteRecord.mutate(deleteTarget.id, {
       onSuccess: () => setDeleteTarget(null),
+    });
+  };
+
+  const handleDeductionSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cents = Math.round(parseFloat(deductionAmount) * 100);
+    recordDeduction.mutate(cents, {
+      onSuccess: () => {
+        setIsDeductionDialogOpen(false);
+        setDeductionAmount("");
+      },
     });
   };
 
@@ -66,69 +78,148 @@ export default function EmployeeDetail() {
 
   if (!employee) return <AppLayout title="Not Found" />;
 
+  const totalSpent = employee.totalSpent || 0;
+  const deductedAmount = employee.deductedAmount || 0;
+  const effectiveSpent = Math.max(0, totalSpent - deductedAmount);
+  const excessAmount = Math.max(0, effectiveSpent - employee.medicalThreshold);
+  const isOver = effectiveSpent > employee.medicalThreshold;
+
   return (
     <AppLayout>
       <div className="mb-6">
         <Link href="/admin" className="inline-flex items-center text-sm text-muted-foreground hover:text-white transition-colors mb-4">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Directory
         </Link>
-        <div className="flex justify-between items-end">
+        <div className="flex justify-between items-end flex-wrap gap-3">
           <div>
             <h2 className="text-3xl font-display font-bold text-white tracking-tight">{employee.name}</h2>
             <p className="text-muted-foreground mt-1">@{employee.username}</p>
           </div>
 
-          {/* Add Record Dialog */}
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary text-primary-foreground shadow-lg shadow-primary/20" data-testid="button-add-record">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Record
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
-              <DialogHeader>
-                <DialogTitle className="text-xl font-display">Log Medical Visit</DialogTitle>
-                <DialogDescription className="text-muted-foreground text-sm">
-                  Enter the details for this medical visit record.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label>Description / Reason</Label>
-                  <Input
-                    required
-                    value={formData.description}
-                    onChange={e => setFormData({ ...formData, description: e.target.value })}
-                    className="bg-black/20 border-white/10"
-                    placeholder="General Checkup"
-                    data-testid="input-description"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Cost (SLL)</Label>
-                  <Input
-                    required
-                    type="number"
-                    step="1"
-                    min="0"
-                    value={formData.amount}
-                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                    className="bg-black/20 border-white/10"
-                    placeholder="150000"
-                    data-testid="input-amount"
-                  />
-                </div>
-                <Button type="submit" className="w-full mt-2" disabled={createRecord.isPending} data-testid="button-save-record">
-                  {createRecord.isPending ? "Saving..." : "Save Record"}
+          <div className="flex items-center gap-2">
+            {/* Record Salary Deduction — only visible when over threshold */}
+            {isOver && (
+              <Dialog open={isDeductionDialogOpen} onOpenChange={setIsDeductionDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="border-amber-500/40 text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
+                    data-testid="button-record-deduction"
+                  >
+                    <MinusCircle className="w-4 h-4 mr-2" />
+                    Record Salary Deduction
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[420px] bg-card border-white/10">
+                  <DialogHeader>
+                    <DialogTitle className="text-xl font-display flex items-center gap-2">
+                      <MinusCircle className="w-5 h-5 text-amber-400" />
+                      Record Salary Deduction
+                    </DialogTitle>
+                    <DialogDescription className="text-muted-foreground text-sm mt-1">
+                      Enter the amount that has been deducted from this employee's salary to cover their excess medical allowance.
+                      Once recorded, the excess allowance display will clear.
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="mt-4 p-4 rounded-lg bg-amber-500/5 border border-amber-500/20">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Current excess</span>
+                      <span className="text-amber-400 font-semibold">{formatCurrency(excessAmount)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm mt-1">
+                      <span className="text-muted-foreground">Total spent</span>
+                      <span className="text-white">{formatCurrency(totalSpent)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm mt-1">
+                      <span className="text-muted-foreground">Allowance threshold</span>
+                      <span className="text-white">{formatCurrency(employee.medicalThreshold)}</span>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleDeductionSubmit} className="space-y-4 mt-2">
+                    <div className="space-y-2">
+                      <Label>Deduction Amount (SLL)</Label>
+                      <Input
+                        required
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={deductionAmount}
+                        onChange={e => setDeductionAmount(e.target.value)}
+                        className="bg-black/20 border-white/10"
+                        placeholder={String((excessAmount / 100).toFixed(2))}
+                        data-testid="input-deduction-amount"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Enter the full excess ({formatCurrency(excessAmount)}) or a partial amount.
+                      </p>
+                    </div>
+                    <Button
+                      type="submit"
+                      className="w-full bg-amber-500 hover:bg-amber-500/90 text-black font-semibold"
+                      disabled={recordDeduction.isPending}
+                      data-testid="button-confirm-deduction"
+                    >
+                      {recordDeduction.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Deduction"}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            )}
+
+            {/* Add Medical Record */}
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-primary text-primary-foreground shadow-lg shadow-primary/20" data-testid="button-add-record">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Record
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-display">Log Medical Visit</DialogTitle>
+                  <DialogDescription className="text-muted-foreground text-sm">
+                    Enter the details for this medical visit record.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label>Description / Reason</Label>
+                    <Input
+                      required
+                      value={formData.description}
+                      onChange={e => setFormData({ ...formData, description: e.target.value })}
+                      className="bg-black/20 border-white/10"
+                      placeholder="General Checkup"
+                      data-testid="input-description"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cost (SLL)</Label>
+                    <Input
+                      required
+                      type="number"
+                      step="1"
+                      min="0"
+                      value={formData.amount}
+                      onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                      className="bg-black/20 border-white/10"
+                      placeholder="150000"
+                      data-testid="input-amount"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full mt-2" disabled={createRecord.isPending} data-testid="button-save-record">
+                    {createRecord.isPending ? "Saving..." : "Save Record"}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
       </div>
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Record Confirmation */}
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
           <DialogHeader>
@@ -143,21 +234,10 @@ export default function EmployeeDetail() {
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 mt-4">
-            <Button
-              variant="outline"
-              className="flex-1 border-white/10"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleteRecord.isPending}
-              data-testid="button-cancel-delete"
-            >
+            <Button variant="outline" className="flex-1 border-white/10" onClick={() => setDeleteTarget(null)} disabled={deleteRecord.isPending} data-testid="button-cancel-delete">
               Cancel
             </Button>
-            <Button
-              className="flex-1 bg-destructive hover:bg-destructive/90 text-white"
-              onClick={handleConfirmDelete}
-              disabled={deleteRecord.isPending}
-              data-testid="button-confirm-delete"
-            >
+            <Button className="flex-1 bg-destructive hover:bg-destructive/90 text-white" onClick={handleConfirmDelete} disabled={deleteRecord.isPending} data-testid="button-confirm-delete">
               {deleteRecord.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete Record"}
             </Button>
           </div>
@@ -167,8 +247,9 @@ export default function EmployeeDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
           <ThresholdCard
-            totalSpent={employee.totalSpent || 0}
+            totalSpent={totalSpent}
             threshold={employee.medicalThreshold}
+            deductedAmount={deductedAmount}
           />
         </div>
 

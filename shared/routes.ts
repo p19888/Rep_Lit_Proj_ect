@@ -25,6 +25,7 @@ const userResponseSchema = z.object({
   role: z.string(),
   requirePasswordChange: z.boolean(),
   medicalThreshold: z.number(),
+  deductedAmount: z.number().optional().default(0),
   totalSpent: z.number().optional(),
 });
 
@@ -162,6 +163,17 @@ export const api = {
       path: '/api/employees/:id' as const,
       responses: {
         200: z.object({ message: z.string() }),
+        401: errorSchemas.unauthorized,
+        404: errorSchemas.notFound,
+      },
+    },
+    recordDeduction: {
+      method: 'POST' as const,
+      path: '/api/employees/:id/deduction' as const,
+      input: z.object({ amount: z.number().int().min(1) }),
+      responses: {
+        200: userResponseSchema,
+        400: errorSchemas.validation,
         401: errorSchemas.unauthorized,
         404: errorSchemas.notFound,
       },

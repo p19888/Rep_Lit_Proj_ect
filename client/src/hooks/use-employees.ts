@@ -30,6 +30,34 @@ export function useEmployee(id: number) {
   });
 }
 
+export function useRecordDeduction(employeeId: number) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (amount: number) => {
+      const url = buildUrl(api.employees.recordDeduction.path, { id: employeeId });
+      const res = await fetch(url, {
+        method: api.employees.recordDeduction.method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount }),
+        credentials: 'include',
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message || 'Failed to record deduction');
+      return body as UserResponse;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.employees.get.path, employeeId] });
+      queryClient.invalidateQueries({ queryKey: [api.employees.list.path] });
+      toast({ title: 'Deduction Recorded', description: 'Salary deduction has been logged. Excess allowance cleared.' });
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+}
+
 export function useUpdateEmployee() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
