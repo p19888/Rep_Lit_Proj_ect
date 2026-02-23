@@ -142,6 +142,30 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/employees/:id' as const,
+      input: z.object({
+        name: z.string().min(1).optional(),
+        username: z.string().min(3).optional(),
+        medicalThreshold: z.number().int().min(0).optional(),
+      }),
+      responses: {
+        200: userResponseSchema,
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/employees/:id' as const,
+      responses: {
+        200: z.object({ message: z.string() }),
+        401: errorSchemas.unauthorized,
+        404: errorSchemas.notFound,
+      },
+    },
   },
   medicalRecords: {
     listByEmployee: {

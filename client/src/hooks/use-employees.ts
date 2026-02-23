@@ -30,6 +30,53 @@ export function useEmployee(id: number) {
   });
 }
 
+export function useUpdateEmployee() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: { name?: string; username?: string; medicalThreshold?: number } }) => {
+      const url = buildUrl(api.employees.update.path, { id });
+      const res = await fetch(url, {
+        method: api.employees.update.method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        credentials: 'include',
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message || 'Failed to update employee');
+      return body as UserResponse;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.employees.list.path] });
+      toast({ title: 'Employee Updated', description: 'Employee details have been saved.' });
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+}
+
+export function useDeleteEmployee() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = buildUrl(api.employees.delete.path, { id });
+      const res = await fetch(url, { method: api.employees.delete.method, credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to delete employee');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.employees.list.path] });
+      toast({ title: 'Employee Removed', description: 'The employee and all their records have been deleted.' });
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+}
+
 export function useCreateEmployee() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

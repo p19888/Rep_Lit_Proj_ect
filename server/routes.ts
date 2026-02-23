@@ -302,6 +302,53 @@ export async function registerRoutes(
     }
   });
 
+  // Update employee (admin only)
+  app.patch('/api/employees/:id', requireAdmin, async (req, res) => {
+    try {
+      const empId = Number(req.params.id);
+      const input = api.employees.update.input.parse(req.body);
+
+      const employee = await storage.getUser(empId);
+      if (!employee || employee.role !== 'employee') {
+        return res.status(404).json({ message: 'Employee not found' });
+      }
+
+      if (input.username && input.username !== employee.username) {
+        const existing = await storage.getUserByUsername(input.username);
+        if (existing) return res.status(400).json({ message: 'Username already taken', field: 'username' });
+      }
+
+      const updatedEmployee = await storage.updateUser(empId, {
+        ...(input.name && { name: input.name }),
+        ...(input.username && { username: input.username }),
+        ...(input.medicalThreshold !== undefined && { medicalThreshold: input.medicalThreshold }),
+      });
+      const { password: _, ...empWithoutPassword } = updatedEmployee;
+      res.json({ ...empWithoutPassword, totalSpent: await getTotalSpent(updatedEmployee.id) });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  });
+
+  // Delete employee (admin only) — also removes all their records
+  app.delete('/api/employees/:id', requireAdmin, async (req, res) => {
+    try {
+      const empId = Number(req.params.id);
+      const employee = await storage.getUser(empId);
+      if (!employee || employee.role !== 'employee') {
+        return res.status(404).json({ message: 'Employee not found' });
+      }
+      await storage.deleteEmployee(empId);
+      res.json({ message: 'Employee deleted successfully' });
+    } catch (err) {
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
   // Delete medical record (admin only)
   app.delete('/api/medical-records/:id', requireAdmin, async (req, res) => {
     try {

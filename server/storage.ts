@@ -8,10 +8,12 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, updates: Partial<User>): Promise<User>;
+  deleteEmployee(id: number): Promise<void>;
   getEmployees(): Promise<User[]>;
   createMedicalRecord(record: InsertMedicalRecord): Promise<MedicalRecord>;
   getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]>;
   deleteMedicalRecord(id: number): Promise<void>;
+  deleteRecordsByEmployee(employeeId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -53,6 +55,15 @@ export class DatabaseStorage implements IStorage {
 
   async deleteMedicalRecord(id: number): Promise<void> {
     await db.delete(medicalRecords).where(eq(medicalRecords.id, id));
+  }
+
+  async deleteRecordsByEmployee(employeeId: number): Promise<void> {
+    await db.delete(medicalRecords).where(eq(medicalRecords.employeeId, employeeId));
+  }
+
+  async deleteEmployee(id: number): Promise<void> {
+    await db.delete(medicalRecords).where(eq(medicalRecords.employeeId, id));
+    await db.delete(users).where(eq(users.id, id));
   }
 }
 
