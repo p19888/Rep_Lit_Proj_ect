@@ -33,14 +33,14 @@ export default function Login() {
 
       <div className="w-full max-w-md p-8 glass-panel rounded-[2rem] relative z-10 animate-in-slide shadow-[0_0_50px_rgba(0,0,0,0.5)] border-white/10">
         <div className="flex flex-col items-center mb-10">
-          <div className="mb-6 transition-all duration-500 hover:scale-110 drop-shadow-[0_0_20px_rgba(0,183,255,0.2)]">
-            <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-20 w-auto object-contain" />
+          <div className="mb-6 transition-all duration-500 hover:scale-110 drop-shadow-[0_0_30px_rgba(0,183,255,0.3)]">
+            <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-24 w-auto object-contain filter brightness-110" />
           </div>
           <h1 className="text-3xl font-display font-black text-white tracking-tighter text-center uppercase">
             Securiport
           </h1>
           <p className="text-primary mt-2 font-black tracking-[0.2em] text-[11px] uppercase text-center leading-relaxed">
-            Sierra Leone Medical Tracker Portal
+            Sierra Leone Employee Medical Portal
           </p>
         </div>
 
