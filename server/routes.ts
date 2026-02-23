@@ -13,10 +13,15 @@ import crypto from "crypto";
 
 const PgSession = connectPgSimple(session);
 
-// Very basic password hashing for local auth
 function hashPassword(password: string) {
   return crypto.scryptSync(password, "salt", 64).toString("hex");
 }
+
+const DEFAULT_DEPENDANTS = [
+  { name: "Dependant 1", relationship: "Dependant 1" },
+  { name: "Dependant 2", relationship: "Dependant 2" },
+  { name: "Dependant 3", relationship: "Dependant 3" },
+];
 
 export async function registerRoutes(
   httpServer: Server,
@@ -30,7 +35,7 @@ export async function registerRoutes(
       resave: true,
       saveUninitialized: true,
       proxy: true,
-      cookie: { 
+      cookie: {
         maxAge: 30 * 24 * 60 * 60 * 1000,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -76,13 +81,12 @@ export async function registerRoutes(
     res.status(401).json({ message: "Unauthorized: Admins only" });
   };
 
-  // Helper to calculate total spent
   async function getTotalSpent(employeeId: number) {
     const records = await storage.getMedicalRecordsByEmployee(employeeId);
     return records.reduce((sum, r) => sum + r.amount, 0);
   }
 
-  // --- API Routes ---
+  // --- Auth Routes ---
 
   app.post(api.auth.login.path, passport.authenticate("local"), async (req, res) => {
     const user = req.user as any;
@@ -121,7 +125,6 @@ export async function registerRoutes(
     }
   });
 
-  // Update profile (username and/or password) - requires current password
   app.post(api.auth.updateProfile.path, requireAuth, async (req, res) => {
     try {
       const { currentPassword, newUsername, newPassword } = api.auth.updateProfile.input.parse(req.body);
@@ -157,7 +160,6 @@ export async function registerRoutes(
     }
   });
 
-  // Set security question and answer
   app.post(api.auth.setSecurityQuestion.path, requireAuth, async (req, res) => {
     try {
       const { question, answer } = api.auth.setSecurityQuestion.input.parse(req.body);
@@ -173,7 +175,6 @@ export async function registerRoutes(
     }
   });
 
-  // Get security question by username (public)
   app.get('/api/auth/security-question', async (req, res) => {
     const { username } = req.query as { username?: string };
     if (!username) return res.status(400).json({ message: "Username is required" });
@@ -182,7 +183,6 @@ export async function registerRoutes(
     res.json({ question: user.securityQuestion ?? null });
   });
 
-  // Reset password via security question (public)
   app.post(api.auth.resetPassword.path, async (req, res) => {
     try {
       const { username, securityAnswer, newPassword } = api.auth.resetPassword.input.parse(req.body);
@@ -204,6 +204,8 @@ export async function registerRoutes(
       }
     }
   });
+
+  // --- Employee Routes ---
 
   app.get(api.employees.list.path, requireAdmin, async (req, res) => {
     const employees = await storage.getEmployees();
@@ -233,7 +235,6 @@ export async function registerRoutes(
 
   app.post(api.employees.create.path, requireAdmin, async (req, res) => {
     try {
-      // Default password will be "changeme123" for new employees
       const baseInput = api.employees.create.input.parse(req.body);
       const newEmployeeData = {
         ...baseInput,
@@ -241,14 +242,19 @@ export async function registerRoutes(
         role: "employee",
         requirePasswordChange: true,
       };
-      
-      // Check if username exists
+
       const existing = await storage.getUserByUsername(baseInput.username);
       if (existing) {
         return res.status(400).json({ message: "Username already exists", field: "username" });
       }
 
       const employee = await storage.createUser(newEmployeeData);
+
+      // Auto-create 3 dependants for every new employee
+      for (const dep of DEFAULT_DEPENDANTS) {
+        await storage.createDependant({ employeeId: employee.id, name: dep.name, relationship: dep.relationship });
+      }
+
       const { password, ...empWithoutPassword } = employee;
       res.status(201).json({ ...empWithoutPassword, totalSpent: 0 });
     } catch (err) {
@@ -263,46 +269,6 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.medicalRecords.listByEmployee.path, requireAuth, async (req, res) => {
-    const empId = Number(req.params.employeeId);
-    const user = req.user as any;
-    if (user.role !== "admin" && user.id !== empId) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
-    const records = await storage.getMedicalRecordsByEmployee(empId);
-    res.json(records);
-  });
-
-  app.post(api.medicalRecords.create.path, requireAdmin, async (req, res) => {
-    try {
-      const empId = Number(req.params.employeeId);
-      const input = api.medicalRecords.create.input.parse(req.body);
-      
-      const employee = await storage.getUser(empId);
-      if (!employee || employee.role !== "employee") {
-        return res.status(404).json({ message: "Employee not found" });
-      }
-
-      const recordData = {
-        ...input,
-        employeeId: empId,
-      };
-
-      const newRecord = await storage.createMedicalRecord(recordData);
-      res.status(201).json(newRecord);
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join('.'),
-        });
-      } else {
-        res.status(500).json({ message: "Internal server error" });
-      }
-    }
-  });
-
-  // Update employee (admin only)
   app.patch('/api/employees/:id', requireAdmin, async (req, res) => {
     try {
       const empId = Number(req.params.id);
@@ -334,7 +300,138 @@ export async function registerRoutes(
     }
   });
 
-  // List salary deductions for an employee (admin or own)
+  app.delete('/api/employees/:id', requireAdmin, async (req, res) => {
+    try {
+      const empId = Number(req.params.id);
+      const employee = await storage.getUser(empId);
+      if (!employee || employee.role !== 'employee') {
+        return res.status(404).json({ message: 'Employee not found' });
+      }
+      await storage.deleteEmployee(empId);
+      res.json({ message: 'Employee deleted successfully' });
+    } catch (err) {
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  // --- Dependant Routes ---
+
+  // List dependants for an employee
+  app.get('/api/employees/:employeeId/dependants', requireAuth, async (req, res) => {
+    const empId = Number(req.params.employeeId);
+    const user = req.user as any;
+    if (user.role !== 'admin' && user.id !== empId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const deps = await storage.getDependantsByEmployee(empId);
+    res.json(deps);
+  });
+
+  // Rename a dependant (admin only)
+  app.patch('/api/dependants/:id', requireAdmin, async (req, res) => {
+    try {
+      const depId = Number(req.params.id);
+      const input = z.object({
+        name: z.string().min(1),
+        relationship: z.string().min(1).optional(),
+      }).parse(req.body);
+      const updated = await storage.updateDependant(depId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  });
+
+  // --- Medical Record Routes ---
+
+  app.get(api.medicalRecords.listByEmployee.path, requireAuth, async (req, res) => {
+    const empId = Number(req.params.employeeId);
+    const user = req.user as any;
+    if (user.role !== "admin" && user.id !== empId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    const records = await storage.getMedicalRecordsByEmployee(empId);
+    res.json(records);
+  });
+
+  app.post(api.medicalRecords.create.path, requireAdmin, async (req, res) => {
+    try {
+      const empId = Number(req.params.employeeId);
+      const bodySchema = z.object({
+        description: z.string().min(1),
+        amount: z.number().int().min(0),
+        dependantId: z.number().int().nullable().optional(),
+      });
+      const input = bodySchema.parse(req.body);
+
+      const employee = await storage.getUser(empId);
+      if (!employee || employee.role !== "employee") {
+        return res.status(404).json({ message: "Employee not found" });
+      }
+
+      const newRecord = await storage.createMedicalRecord({
+        employeeId: empId,
+        description: input.description,
+        amount: input.amount,
+        dependantId: input.dependantId ?? null,
+      });
+      res.status(201).json(newRecord);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      } else {
+        res.status(500).json({ message: "Internal server error" });
+      }
+    }
+  });
+
+  app.patch('/api/medical-records/:id', requireAdmin, async (req, res) => {
+    try {
+      const recordId = Number(req.params.id);
+      if (isNaN(recordId)) return res.status(400).json({ message: 'Invalid record ID' });
+      const input = z.object({
+        description: z.string().min(1).optional(),
+        amount: z.number().int().min(0).optional(),
+        visitDate: z.string().optional(),
+        dependantId: z.number().int().nullable().optional(),
+      }).parse(req.body);
+      const updated = await storage.updateMedicalRecord(recordId, {
+        ...(input.description && { description: input.description }),
+        ...(input.amount !== undefined && { amount: input.amount }),
+        ...(input.visitDate && { visitDate: new Date(input.visitDate) }),
+        ...(input.dependantId !== undefined && { dependantId: input.dependantId }),
+      });
+      if (!updated) return res.status(404).json({ message: 'Record not found' });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  });
+
+  app.delete('/api/medical-records/:id', requireAdmin, async (req, res) => {
+    try {
+      const recordId = Number(req.params.id);
+      if (isNaN(recordId)) return res.status(400).json({ message: "Invalid record ID" });
+      await storage.deleteMedicalRecord(recordId);
+      res.json({ message: "Record deleted successfully" });
+    } catch (err) {
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // --- Salary Deduction Routes ---
+
   app.get('/api/employees/:employeeId/deductions', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
     const empId = Number(req.params.employeeId);
@@ -346,7 +443,6 @@ export async function registerRoutes(
     res.json(deductions);
   });
 
-  // Record salary deduction for an employee (admin only)
   app.post('/api/employees/:id/deduction', requireAdmin, async (req, res) => {
     try {
       const empId = Number(req.params.id);
@@ -371,56 +467,6 @@ export async function registerRoutes(
     }
   });
 
-  // Delete employee (admin only) — also removes all their records
-  app.delete('/api/employees/:id', requireAdmin, async (req, res) => {
-    try {
-      const empId = Number(req.params.id);
-      const employee = await storage.getUser(empId);
-      if (!employee || employee.role !== 'employee') {
-        return res.status(404).json({ message: 'Employee not found' });
-      }
-      await storage.deleteEmployee(empId);
-      res.json({ message: 'Employee deleted successfully' });
-    } catch (err) {
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  // Update medical record (admin only)
-  app.patch('/api/medical-records/:id', requireAdmin, async (req, res) => {
-    try {
-      const recordId = Number(req.params.id);
-      if (isNaN(recordId)) return res.status(400).json({ message: 'Invalid record ID' });
-      const input = api.medicalRecords.update.input.parse(req.body);
-      const updated = await storage.updateMedicalRecord(recordId, {
-        ...(input.description && { description: input.description }),
-        ...(input.amount !== undefined && { amount: input.amount }),
-        ...(input.visitDate && { visitDate: new Date(input.visitDate) }),
-      });
-      if (!updated) return res.status(404).json({ message: 'Record not found' });
-      res.json(updated);
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        res.status(400).json({ message: err.errors[0].message });
-      } else {
-        res.status(500).json({ message: 'Internal server error' });
-      }
-    }
-  });
-
-  // Delete medical record (admin only)
-  app.delete('/api/medical-records/:id', requireAdmin, async (req, res) => {
-    try {
-      const recordId = Number(req.params.id);
-      if (isNaN(recordId)) return res.status(400).json({ message: "Invalid record ID" });
-      await storage.deleteMedicalRecord(recordId);
-      res.json({ message: "Record deleted successfully" });
-    } catch (err) {
-      res.status(500).json({ message: "Internal server error" });
-    }
-  });
-
-  // Setup seed data
   seedDatabase().catch(console.error);
 
   return httpServer;
@@ -436,43 +482,6 @@ async function seedDatabase() {
       role: "admin",
       requirePasswordChange: false,
       medicalThreshold: 0,
-    });
-    
-    // Create an initial employee
-    const emp1 = await storage.createUser({
-      username: "employee1",
-      password: hashPassword("changeme123"),
-      name: "John Doe",
-      role: "employee",
-      requirePasswordChange: false,
-      medicalThreshold: 50000, // $500.00 represented in cents
-    });
-    
-    await storage.createMedicalRecord({
-      employeeId: emp1.id,
-      description: "General Checkup",
-      amount: 15000, // $150.00
-    });
-    
-    await storage.createMedicalRecord({
-      employeeId: emp1.id,
-      description: "Dental Cleaning",
-      amount: 20000, // $200.00
-    });
-
-    const emp2 = await storage.createUser({
-      username: "employee2",
-      password: hashPassword("changeme123"),
-      name: "Jane Smith",
-      role: "employee",
-      requirePasswordChange: false,
-      medicalThreshold: 30000, 
-    });
-
-    await storage.createMedicalRecord({
-      employeeId: emp2.id,
-      description: "Emergency Room Visit",
-      amount: 45000, 
     });
   }
 }

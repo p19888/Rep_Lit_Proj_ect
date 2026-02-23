@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { users, medicalRecords, salaryDeductions } from "@shared/schema";
-import type { User, InsertUser, MedicalRecord, InsertMedicalRecord, SalaryDeduction, CreateEmployeeRequest } from "@shared/schema";
+import { users, medicalRecords, salaryDeductions, dependants } from "@shared/schema";
+import type { User, InsertUser, MedicalRecord, InsertMedicalRecord, SalaryDeduction, Dependant, InsertDependant } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export interface IStorage {
@@ -15,9 +15,14 @@ export interface IStorage {
   getEmployees(): Promise<User[]>;
   createMedicalRecord(record: InsertMedicalRecord): Promise<MedicalRecord>;
   getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]>;
-  updateMedicalRecord(id: number, updates: { description?: string; amount?: number; visitDate?: Date }): Promise<MedicalRecord>;
+  updateMedicalRecord(id: number, updates: { description?: string; amount?: number; visitDate?: Date; dependantId?: number | null }): Promise<MedicalRecord>;
   deleteMedicalRecord(id: number): Promise<void>;
   deleteRecordsByEmployee(employeeId: number): Promise<void>;
+  // Dependants
+  createDependant(dependant: InsertDependant): Promise<Dependant>;
+  getDependantsByEmployee(employeeId: number): Promise<Dependant[]>;
+  updateDependant(id: number, updates: { name?: string; relationship?: string }): Promise<Dependant>;
+  deleteDependantsByEmployee(employeeId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -54,10 +59,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]> {
-    return await db.select().from(medicalRecords).where(eq(medicalRecords.employeeId, employeeId)).orderBy(medicalRecords.visitDate);
+    return await db.select().from(medicalRecords)
+      .where(eq(medicalRecords.employeeId, employeeId))
+      .orderBy(medicalRecords.visitDate);
   }
 
-  async updateMedicalRecord(id: number, updates: { description?: string; amount?: number; visitDate?: Date }): Promise<MedicalRecord> {
+  async updateMedicalRecord(id: number, updates: { description?: string; amount?: number; visitDate?: Date; dependantId?: number | null }): Promise<MedicalRecord> {
     const [updated] = await db.update(medicalRecords).set(updates).where(eq(medicalRecords.id, id)).returning();
     return updated;
   }
@@ -89,7 +96,27 @@ export class DatabaseStorage implements IStorage {
   async deleteEmployee(id: number): Promise<void> {
     await db.delete(medicalRecords).where(eq(medicalRecords.employeeId, id));
     await db.delete(salaryDeductions).where(eq(salaryDeductions.employeeId, id));
+    await db.delete(dependants).where(eq(dependants.employeeId, id));
     await db.delete(users).where(eq(users.id, id));
+  }
+
+  // Dependant methods
+  async createDependant(dependant: InsertDependant): Promise<Dependant> {
+    const [newDependant] = await db.insert(dependants).values(dependant).returning();
+    return newDependant;
+  }
+
+  async getDependantsByEmployee(employeeId: number): Promise<Dependant[]> {
+    return await db.select().from(dependants).where(eq(dependants.employeeId, employeeId));
+  }
+
+  async updateDependant(id: number, updates: { name?: string; relationship?: string }): Promise<Dependant> {
+    const [updated] = await db.update(dependants).set(updates).where(eq(dependants.id, id)).returning();
+    return updated;
+  }
+
+  async deleteDependantsByEmployee(employeeId: number): Promise<void> {
+    await db.delete(dependants).where(eq(dependants.employeeId, employeeId));
   }
 }
 

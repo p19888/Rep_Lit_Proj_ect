@@ -17,6 +17,13 @@ export const users = pgTable("users", {
   deductedAmount: integer("deducted_amount").notNull().default(0),
 });
 
+export const dependants = pgTable("dependants", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  relationship: text("relationship").notNull(), // e.g. "Spouse", "Child 1", "Child 2"
+});
+
 export const salaryDeductions = pgTable("salary_deductions", {
   id: serial("id").primaryKey(),
   employeeId: integer("employee_id").notNull().references(() => users.id),
@@ -29,21 +36,35 @@ export const salaryDeductions = pgTable("salary_deductions", {
 export const medicalRecords = pgTable("medical_records", {
   id: serial("id").primaryKey(),
   employeeId: integer("employee_id").notNull().references(() => users.id),
+  dependantId: integer("dependant_id").references(() => dependants.id), // null = employee themselves
   visitDate: timestamp("visit_date").notNull().defaultNow(),
   description: text("description").notNull(),
-  amount: integer("amount").notNull(), // cost of visit
+  amount: integer("amount").notNull(), // in cents
 });
 
 // === RELATIONS ===
 export const usersRelations = relations(users, ({ many }) => ({
   medicalRecords: many(medicalRecords),
   salaryDeductions: many(salaryDeductions),
+  dependants: many(dependants),
+}));
+
+export const dependantsRelations = relations(dependants, ({ one, many }) => ({
+  employee: one(users, {
+    fields: [dependants.employeeId],
+    references: [users.id],
+  }),
+  medicalRecords: many(medicalRecords),
 }));
 
 export const medicalRecordsRelations = relations(medicalRecords, ({ one }) => ({
   employee: one(users, {
     fields: [medicalRecords.employeeId],
     references: [users.id],
+  }),
+  dependant: one(dependants, {
+    fields: [medicalRecords.dependantId],
+    references: [dependants.id],
   }),
 }));
 
@@ -58,6 +79,7 @@ export const salaryDeductionsRelations = relations(salaryDeductions, ({ one }) =
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertMedicalRecordSchema = createInsertSchema(medicalRecords).omit({ id: true, visitDate: true });
 export const insertSalaryDeductionSchema = createInsertSchema(salaryDeductions).omit({ id: true, createdAt: true });
+export const insertDependantSchema = createInsertSchema(dependants).omit({ id: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -68,6 +90,8 @@ export type MedicalRecord = typeof medicalRecords.$inferSelect;
 export type InsertMedicalRecord = z.infer<typeof insertMedicalRecordSchema>;
 export type SalaryDeduction = typeof salaryDeductions.$inferSelect;
 export type InsertSalaryDeduction = z.infer<typeof insertSalaryDeductionSchema>;
+export type Dependant = typeof dependants.$inferSelect;
+export type InsertDependant = z.infer<typeof insertDependantSchema>;
 
 // Request types
 export type CreateEmployeeRequest = Omit<InsertUser, "role" | "requirePasswordChange">;
@@ -75,9 +99,9 @@ export type UpdatePasswordRequest = { password: z.infer<typeof insertUserSchema.
 export type CreateMedicalRecordRequest = InsertMedicalRecord;
 
 // Response types
-// Avoid sending password back
 export type UserResponse = Omit<User, "password"> & { totalSpent?: number };
 export type MedicalRecordResponse = MedicalRecord;
+export type DependantResponse = Dependant;
 
 // Auth
 export const loginSchema = z.object({

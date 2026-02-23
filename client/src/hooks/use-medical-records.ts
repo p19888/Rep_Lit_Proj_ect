@@ -45,7 +45,7 @@ export function useUpdateMedicalRecord(employeeId: number) {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: { description?: string; amount?: number; visitDate?: string } }) => {
+    mutationFn: async ({ id, data }: { id: number; data: { description?: string; amount?: number; visitDate?: string; dependantId?: number | null } }) => {
       const res = await fetch(`/api/medical-records/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -73,7 +73,7 @@ export function useCreateMedicalRecord(employeeId: number) {
   const url = buildUrl(api.medicalRecords.create.path, { employeeId });
 
   return useMutation({
-    mutationFn: async (data: z.infer<typeof api.medicalRecords.create.input>) => {
+    mutationFn: async (data: z.infer<typeof api.medicalRecords.create.input> & { dependantId?: number | null }) => {
       const res = await fetch(url, {
         method: api.medicalRecords.create.method,
         headers: { "Content-Type": "application/json" },

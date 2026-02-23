@@ -1,15 +1,17 @@
 import { useParams, Link } from "wouter";
 import { useEmployee, useRecordDeduction } from "@/hooks/use-employees";
 import { useMedicalRecords, useCreateMedicalRecord, useDeleteMedicalRecord, useUpdateMedicalRecord } from "@/hooks/use-medical-records";
+import { useDependants, useUpdateDependant } from "@/hooks/use-dependants";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ThresholdCard } from "@/components/ui/threshold-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle, Pencil, Users, User } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 
@@ -19,17 +21,19 @@ export default function EmployeeDetail() {
 
   const { data: employee, isLoading: isEmpLoading } = useEmployee(employeeId);
   const { data: records, isLoading: isRecLoading } = useMedicalRecords(employeeId);
+  const { data: dependants, isLoading: isDepsLoading } = useDependants(employeeId);
   const createRecord = useCreateMedicalRecord(employeeId);
   const deleteRecord = useDeleteMedicalRecord(employeeId);
   const updateRecord = useUpdateMedicalRecord(employeeId);
   const recordDeduction = useRecordDeduction(employeeId);
+  const updateDependant = useUpdateDependant(employeeId);
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({ description: "", amount: "" });
+  const [formData, setFormData] = useState({ description: "", amount: "", dependantId: "employee" });
 
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; description: string } | null>(null);
 
-  type EditRecord = { id: number; description: string; amount: string; visitDate: string };
+  type EditRecord = { id: number; description: string; amount: string; visitDate: string; dependantId: string };
   const [editTarget, setEditTarget] = useState<EditRecord | null>(null);
 
   const [isDeductionDialogOpen, setIsDeductionDialogOpen] = useState(false);
@@ -37,14 +41,18 @@ export default function EmployeeDetail() {
   const [deductionMonth, setDeductionMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [deductionNote, setDeductionNote] = useState("");
 
+  // Dependant rename state
+  const [editingDep, setEditingDep] = useState<{ id: number; name: string } | null>(null);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const depId = formData.dependantId === "employee" ? null : parseInt(formData.dependantId);
     createRecord.mutate(
-      { description: formData.description, amount: Math.round(parseFloat(formData.amount) * 100) },
+      { description: formData.description, amount: Math.round(parseFloat(formData.amount) * 100), dependantId: depId },
       {
         onSuccess: () => {
           setIsAddDialogOpen(false);
-          setFormData({ description: "", amount: "" });
+          setFormData({ description: "", amount: "", dependantId: "employee" });
         },
       }
     );
@@ -57,18 +65,20 @@ export default function EmployeeDetail() {
     });
   };
 
-  const openEdit = (record: { id: number; description: string; amount: number; visitDate: string | Date }) => {
+  const openEdit = (record: { id: number; description: string; amount: number; visitDate: string | Date; dependantId: number | null }) => {
     setEditTarget({
       id: record.id,
       description: record.description,
       amount: String(record.amount / 100),
       visitDate: format(new Date(record.visitDate), 'yyyy-MM-dd'),
+      dependantId: record.dependantId ? String(record.dependantId) : "employee",
     });
   };
 
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editTarget) return;
+    const depId = editTarget.dependantId === "employee" ? null : parseInt(editTarget.dependantId);
     updateRecord.mutate(
       {
         id: editTarget.id,
@@ -76,6 +86,7 @@ export default function EmployeeDetail() {
           description: editTarget.description,
           amount: Math.round(parseFloat(editTarget.amount) * 100),
           visitDate: new Date(editTarget.visitDate).toISOString(),
+          dependantId: depId,
         },
       },
       { onSuccess: () => setEditTarget(null) }
@@ -94,11 +105,45 @@ export default function EmployeeDetail() {
     });
   };
 
+  const handleRenameDep = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDep) return;
+    updateDependant.mutate(
+      { id: editingDep.id, name: editingDep.name, relationship: editingDep.name },
+      { onSuccess: () => setEditingDep(null) }
+    );
+  };
+
   const formatCurrency = (cents: number) => {
     return new Intl.NumberFormat('en-SL', { style: 'currency', currency: 'SLE', currencyDisplay: 'code' }).format(cents / 100).replace('SLE', 'SLL');
   };
 
-  if (isEmpLoading || isRecLoading) {
+  const getDependantLabel = (dependantId: number | null) => {
+    if (!dependantId) return null;
+    return dependants?.find(d => d.id === dependantId)?.name || `Dependant`;
+  };
+
+  // Group totals per person
+  const personTotals = () => {
+    if (!records || !dependants) return [];
+    const groups: { label: string; total: number; isEmployee: boolean }[] = [
+      { label: employee?.name || "Employee", total: 0, isEmployee: true }
+    ];
+    for (const dep of dependants) {
+      groups.push({ label: dep.name, total: 0, isEmployee: false });
+    }
+    for (const rec of records) {
+      if (!rec.dependantId) {
+        groups[0].total += rec.amount;
+      } else {
+        const idx = dependants.findIndex(d => d.id === rec.dependantId);
+        if (idx >= 0) groups[idx + 1].total += rec.amount;
+      }
+    }
+    return groups.filter(g => g.total > 0 || g.isEmployee);
+  };
+
+  if (isEmpLoading || isRecLoading || isDepsLoading) {
     return (
       <AppLayout>
         <div className="flex justify-center p-12">
@@ -116,6 +161,8 @@ export default function EmployeeDetail() {
   const excessAmount = Math.max(0, effectiveSpent - employee.medicalThreshold);
   const isOver = effectiveSpent > employee.medicalThreshold;
 
+  const personList = personTotals();
+
   return (
     <AppLayout>
       <div className="mb-6">
@@ -129,7 +176,6 @@ export default function EmployeeDetail() {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Record Salary Deduction — only visible when over threshold */}
             {isOver && (
               <Dialog open={isDeductionDialogOpen} onOpenChange={setIsDeductionDialogOpen}>
                 <DialogTrigger asChild>
@@ -150,8 +196,7 @@ export default function EmployeeDetail() {
                       Record Salary Deduction
                     </DialogTitle>
                     <DialogDescription className="text-muted-foreground text-sm mt-1">
-                      Enter the amount that has been deducted from this employee's salary to cover their excess medical allowance.
-                      Once recorded, the excess allowance display will clear.
+                      Enter the amount deducted from this employee's salary to cover excess medical allowance.
                     </DialogDescription>
                   </DialogHeader>
 
@@ -184,9 +229,6 @@ export default function EmployeeDetail() {
                         className="bg-black/20 border-white/10"
                         data-testid="input-deduction-month"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        Format: <span className="font-mono text-white/60">YYYY-MM</span> &mdash; valid months 01–12, up to current month only.
-                      </p>
                     </div>
                     <div className="space-y-2">
                       <Label>Deduction Amount (SLL)</Label>
@@ -201,9 +243,7 @@ export default function EmployeeDetail() {
                         placeholder={String((excessAmount / 100).toFixed(2))}
                         data-testid="input-deduction-amount"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        Excess is {formatCurrency(excessAmount)}. Enter full or partial amount.
-                      </p>
+                      <p className="text-xs text-muted-foreground">Excess is {formatCurrency(excessAmount)}.</p>
                     </div>
                     <div className="space-y-2">
                       <Label>Note <span className="text-muted-foreground font-normal">(optional)</span></Label>
@@ -229,7 +269,6 @@ export default function EmployeeDetail() {
               </Dialog>
             )}
 
-            {/* Add Medical Record */}
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-primary text-primary-foreground shadow-lg shadow-primary/20" data-testid="button-add-record">
@@ -245,6 +284,24 @@ export default function EmployeeDetail() {
                   </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label>Record For</Label>
+                    <Select value={formData.dependantId} onValueChange={v => setFormData({ ...formData, dependantId: v })}>
+                      <SelectTrigger className="bg-black/20 border-white/10" data-testid="select-record-for">
+                        <SelectValue placeholder="Select person" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-card border-white/10">
+                        <SelectItem value="employee">
+                          <span className="flex items-center gap-2"><User className="w-3.5 h-3.5" /> {employee.name} (Employee)</span>
+                        </SelectItem>
+                        {dependants?.map(dep => (
+                          <SelectItem key={dep.id} value={String(dep.id)}>
+                            <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {dep.name}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div className="space-y-2">
                     <Label>Description / Reason</Label>
                     <Input
@@ -293,6 +350,27 @@ export default function EmployeeDetail() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEditSubmit} className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label>Record For</Label>
+              <Select
+                value={editTarget?.dependantId || "employee"}
+                onValueChange={v => setEditTarget(t => t ? { ...t, dependantId: v } : t)}
+              >
+                <SelectTrigger className="bg-black/20 border-white/10" data-testid="select-edit-record-for">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-white/10">
+                  <SelectItem value="employee">
+                    <span className="flex items-center gap-2"><User className="w-3.5 h-3.5" /> {employee.name} (Employee)</span>
+                  </SelectItem>
+                  {dependants?.map(dep => (
+                    <SelectItem key={dep.id} value={String(dep.id)}>
+                      <span className="flex items-center gap-2"><Users className="w-3.5 h-3.5 text-primary" /> {dep.name}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="space-y-2">
               <Label>Visit Date</Label>
               <Input
@@ -362,13 +440,83 @@ export default function EmployeeDetail() {
         </DialogContent>
       </Dialog>
 
+      {/* Rename Dependant Dialog */}
+      <Dialog open={!!editingDep} onOpenChange={(open) => { if (!open) setEditingDep(null); }}>
+        <DialogContent className="sm:max-w-[380px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-display flex items-center gap-2">
+              <Pencil className="w-4 h-4 text-primary" />
+              Rename Dependant
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground text-sm">Update the name for this dependant.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleRenameDep} className="space-y-4 mt-2">
+            <div className="space-y-2">
+              <Label>Name</Label>
+              <Input
+                required
+                value={editingDep?.name || ""}
+                onChange={e => setEditingDep(d => d ? { ...d, name: e.target.value } : d)}
+                className="bg-black/20 border-white/10"
+                data-testid="input-dependant-name"
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={updateDependant.isPending} data-testid="button-save-dependant">
+              {updateDependant.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 space-y-4">
           <ThresholdCard
             totalSpent={totalSpent}
             threshold={employee.medicalThreshold}
             deductedAmount={deductedAmount}
           />
+
+          {/* Dependants Panel */}
+          <Card className="border-white/5 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl">
+            <div className="p-4 border-b border-white/5 bg-white/[0.02]">
+              <h3 className="font-display font-semibold text-sm flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary" />
+                Dependants
+              </h3>
+            </div>
+            <div className="divide-y divide-white/5">
+              {dependants?.map(dep => {
+                const depSpent = records?.filter(r => r.dependantId === dep.id).reduce((s, r) => s + r.amount, 0) || 0;
+                return (
+                  <div key={dep.id} className="flex items-center justify-between px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-white truncate">{dep.name}</p>
+                      <p className="text-xs text-muted-foreground">{formatCurrency(depSpent)} spent</p>
+                    </div>
+                    <button
+                      onClick={() => setEditingDep({ id: dep.id, name: dep.name })}
+                      className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0 ml-2"
+                      title="Rename dependant"
+                      data-testid={`button-rename-dependant-${dep.id}`}
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            {personList.length > 1 && (
+              <div className="px-4 py-3 border-t border-white/5 bg-white/[0.02]">
+                <p className="text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">Spending Breakdown</p>
+                {personList.map((p, i) => (
+                  <div key={i} className="flex justify-between text-xs py-0.5">
+                    <span className={p.isEmployee ? "text-white" : "text-muted-foreground"}>{p.label}</span>
+                    <span className="font-medium text-white">{formatCurrency(p.total)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
         </div>
 
         <div className="lg:col-span-2">
@@ -388,6 +536,7 @@ export default function EmployeeDetail() {
               <TableHeader className="bg-transparent">
                 <TableRow className="hover:bg-transparent border-white/5">
                   <TableHead className="font-semibold text-white w-32">Date</TableHead>
+                  <TableHead className="font-semibold text-white">For</TableHead>
                   <TableHead className="font-semibold text-white">Description</TableHead>
                   <TableHead className="font-semibold text-white text-right">Amount</TableHead>
                   <TableHead className="w-20"></TableHead>
@@ -396,43 +545,59 @@ export default function EmployeeDetail() {
               <TableBody>
                 {!records || records.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-12 text-muted-foreground border-white/5">
+                    <TableCell colSpan={5} className="text-center py-12 text-muted-foreground border-white/5">
                       No medical records logged yet.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  records.map((record) => (
-                    <TableRow key={record.id} className="border-white/5 hover:bg-white/[0.02]" data-testid={`row-record-${record.id}`}>
-                      <TableCell className="text-muted-foreground whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {format(new Date(record.visitDate), 'MMM d, yyyy')}
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium text-white">{record.description}</TableCell>
-                      <TableCell className="text-right font-semibold">{formatCurrency(record.amount)}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => openEdit(record)}
-                            className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-                            title="Edit record"
-                            data-testid={`button-edit-record-${record.id}`}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget({ id: record.id, description: record.description })}
-                            className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                            title="Delete record"
-                            data-testid={`button-delete-record-${record.id}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  records.map((record) => {
+                    const depLabel = getDependantLabel(record.dependantId);
+                    return (
+                      <TableRow key={record.id} className="border-white/5 hover:bg-white/[0.02]" data-testid={`row-record-${record.id}`}>
+                        <TableCell className="text-muted-foreground whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="w-3.5 h-3.5" />
+                            {format(new Date(record.visitDate), 'MMM d, yyyy')}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {depLabel ? (
+                            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium">
+                              <Users className="w-3 h-3" />
+                              {depLabel}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-white/5 text-muted-foreground border border-white/10 font-medium">
+                              <User className="w-3 h-3" />
+                              Employee
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-medium text-white">{record.description}</TableCell>
+                        <TableCell className="text-right font-semibold">{formatCurrency(record.amount)}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => openEdit(record)}
+                              className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                              title="Edit record"
+                              data-testid={`button-edit-record-${record.id}`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteTarget({ id: record.id, description: record.description })}
+                              className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                              title="Delete record"
+                              data-testid={`button-delete-record-${record.id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
