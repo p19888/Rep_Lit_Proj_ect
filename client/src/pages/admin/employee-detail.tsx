@@ -203,7 +203,7 @@ export default function EmployeeDetail() {
                   </TableRow>
                 ) : (
                   records.map((record) => (
-                    <TableRow key={record.id} className="border-white/5 hover:bg-white/[0.02] group" data-testid={`row-record-${record.id}`}>
+                    <TableRow key={record.id} className="border-white/5 hover:bg-white/[0.02]" data-testid={`row-record-${record.id}`}>
                       <TableCell className="text-muted-foreground whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-3.5 h-3.5" />
@@ -215,7 +215,7 @@ export default function EmployeeDetail() {
                       <TableCell>
                         <button
                           onClick={() => setDeleteTarget({ id: record.id, description: record.description })}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                           title="Delete record"
                           data-testid={`button-delete-record-${record.id}`}
                         >
