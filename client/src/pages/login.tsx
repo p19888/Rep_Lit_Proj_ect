@@ -17,20 +17,30 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden">
+      {/* Background Image Overlay */}
+      <div 
+        className="absolute inset-0 z-0 opacity-20 grayscale"
+        style={{
+          backgroundImage: 'url("https://mir-s3-cdn-cf.behance.net/project_modules/1400/29e314243499385.679124483a991.jpg")',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      />
+      
       {/* Abstract Background Elements */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[30rem] h-[30rem] bg-indigo-900/20 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-[30rem] h-[30rem] bg-blue-900/10 blur-[120px] rounded-full pointer-events-none" />
 
-      <div className="w-full max-w-md p-8 glass-panel rounded-3xl relative z-10 animate-in-slide">
+      <div className="w-full max-w-md p-8 glass-panel rounded-[2rem] relative z-10 animate-in-slide shadow-[0_0_50px_rgba(0,0,0,0.5)] border-white/10">
         <div className="flex flex-col items-center mb-10">
           <div className="mb-6 transition-transform hover:scale-105">
             <img src="/src/assets/logo.png" alt="Securiport Logo" className="h-16 w-auto object-contain" />
           </div>
-          <h1 className="text-4xl font-display font-black text-white tracking-tighter text-center uppercase">
+          <h1 className="text-3xl font-display font-black text-white tracking-tighter text-center uppercase">
             Securiport
           </h1>
-          <p className="text-primary mt-2 font-black tracking-[0.3em] text-[10px] uppercase">
-            Aviation Security Medical Portal
+          <p className="text-primary mt-2 font-black tracking-[0.2em] text-[11px] uppercase text-center leading-relaxed">
+            Securiport Sierra Leone<br/>Medical Tracker Portal
           </p>
         </div>
 
