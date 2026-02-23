@@ -148,10 +148,15 @@ export default function EmployeeDetail() {
                         type="month"
                         value={deductionMonth}
                         onChange={e => setDeductionMonth(e.target.value)}
+                        min={`${new Date().getFullYear() - 5}-01`}
+                        max={new Date().toISOString().slice(0, 7)}
+                        pattern="\d{4}-(0[1-9]|1[0-2])"
                         className="bg-black/20 border-white/10"
                         data-testid="input-deduction-month"
                       />
-                      <p className="text-xs text-muted-foreground">The month from which this deduction is taken.</p>
+                      <p className="text-xs text-muted-foreground">
+                        Format: <span className="font-mono text-white/60">YYYY-MM</span> &mdash; valid months 01–12, up to current month only.
+                      </p>
                     </div>
                     <div className="space-y-2">
                       <Label>Deduction Amount (SLL)</Label>

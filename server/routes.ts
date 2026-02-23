@@ -351,7 +351,7 @@ export async function registerRoutes(
     try {
       const empId = Number(req.params.id);
       const inputSchema = api.employees.recordDeduction.input.extend({
-        deductionMonth: z.string().regex(/^\d{4}-\d{2}$/, 'Must be YYYY-MM format'),
+        deductionMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Salary month must be in YYYY-MM format with a valid month (01–12)'),
         note: z.string().optional(),
       });
       const { amount, deductionMonth, note } = inputSchema.parse(req.body);
