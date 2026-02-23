@@ -18,79 +18,132 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden">
-      {/* Background Image Overlay */}
-      <div 
-        className="absolute inset-0 z-0 opacity-40 grayscale-0"
+
+      {/* Full-bleed dark background */}
+      <div className="absolute inset-0 bg-[#03080f] z-0" />
+
+      {/* Subtle grid overlay */}
+      <div
+        className="absolute inset-0 z-[1] opacity-[0.04]"
         style={{
-          backgroundImage: 'url("https://mir-s3-cdn-cf.behance.net/project_modules/1400/29e314243499385.679124483a991.jpg")',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
+          backgroundImage: `linear-gradient(#0ab4e6 1px, transparent 1px), linear-gradient(90deg, #0ab4e6 1px, transparent 1px)`,
+          backgroundSize: '60px 60px',
         }}
       />
-      
-      {/* Abstract Background Elements */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-[30rem] h-[30rem] bg-blue-900/10 blur-[120px] rounded-full pointer-events-none" />
 
-      <div className="w-full max-w-md p-8 glass-panel rounded-[2rem] relative z-10 animate-in-slide shadow-[0_0_50px_rgba(0,0,0,0.5)] border-white/10">
-        <div className="flex flex-col items-center mb-10">
-          <div className="mb-8 transition-all duration-700 hover:scale-105">
-            <img src="/logo.png" alt="Securiport Logo" className="h-28 w-auto object-contain drop-shadow-[0_0_30px_rgba(255,255,255,0.15)]" />
+      {/* Ambient glow — top left */}
+      <div className="absolute -top-40 -left-40 w-[600px] h-[600px] bg-[#0ab4e6]/10 blur-[140px] rounded-full z-[2] pointer-events-none" />
+      {/* Ambient glow — bottom right */}
+      <div className="absolute -bottom-40 -right-40 w-[500px] h-[500px] bg-blue-900/20 blur-[140px] rounded-full z-[2] pointer-events-none" />
+
+      {/* Login Card */}
+      <div className="relative z-10 w-full max-w-[420px] mx-4 animate-in-slide">
+
+        {/* Logo Block */}
+        <div className="flex flex-col items-center mb-8">
+          {/* Logo container with precise dark background matching the logo image */}
+          <div className="relative mb-5 group">
+            <div className="absolute inset-0 rounded-2xl bg-[#0ab4e6]/10 blur-xl scale-110 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+            <div
+              className="relative rounded-2xl overflow-hidden flex items-center justify-center px-6 py-4 transition-transform duration-500 group-hover:scale-[1.03]"
+              style={{ background: 'linear-gradient(135deg, #0c1929 0%, #0e2240 100%)', border: '1px solid rgba(10,180,230,0.15)' }}
+            >
+              <img
+                src="/logo.png"
+                alt="Securiport"
+                className="h-20 w-auto object-contain"
+                style={{ filter: 'drop-shadow(0 0 12px rgba(10,180,230,0.25))' }}
+              />
+            </div>
           </div>
-          <h1 className="text-3xl font-display font-black text-white tracking-tighter text-center uppercase">
-            Securiport
-          </h1>
-          <p className="text-primary mt-2 font-black tracking-[0.2em] text-[11px] uppercase text-center leading-relaxed">
-            Sierra Leone Employee Medical Portal
-          </p>
+
+          {/* Portal Name */}
+          <div className="text-center space-y-1">
+            <div className="flex items-center justify-center gap-3">
+              <div className="h-px w-8 bg-gradient-to-r from-transparent to-primary/60" />
+              <p className="text-[10px] font-black tracking-[0.35em] text-primary uppercase">
+                Sierra Leone
+              </p>
+              <div className="h-px w-8 bg-gradient-to-l from-transparent to-primary/60" />
+            </div>
+            <h1 className="text-[22px] font-display font-black text-white tracking-tight leading-none">
+              Employees Medical Portal
+            </h1>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="username" className="text-gray-300">Username</Label>
-            <Input
-              id="username"
-              type="text"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="bg-black/20 border-white/10 h-12 text-white placeholder:text-gray-600 focus:border-primary focus:ring-primary/20 transition-all"
-              placeholder="Enter your username"
-            />
-          </div>
+        {/* Form Card */}
+        <div
+          className="rounded-2xl p-8 space-y-5"
+          style={{
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.07)',
+            backdropFilter: 'blur(24px)',
+            boxShadow: '0 24px 64px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)',
+          }}
+        >
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="username" className="text-gray-400 text-xs font-semibold uppercase tracking-wider">Username</Label>
+              <Input
+                id="username"
+                type="text"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="bg-white/[0.04] border-white/10 h-12 text-white placeholder:text-gray-600 focus:border-primary/60 focus:ring-primary/10 transition-all rounded-xl"
+                placeholder="Enter your username"
+                data-testid="input-username"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password" className="text-gray-300">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-black/20 border-white/10 h-12 text-white placeholder:text-gray-600 focus:border-primary focus:ring-primary/20 transition-all"
-              placeholder="••••••••"
-            />
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-gray-400 text-xs font-semibold uppercase tracking-wider">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="bg-white/[0.04] border-white/10 h-12 text-white placeholder:text-gray-600 focus:border-primary/60 focus:ring-primary/10 transition-all rounded-xl"
+                placeholder="••••••••"
+                data-testid="input-password"
+              />
+            </div>
 
-          <Button 
-            type="submit" 
-            className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-300 hover:shadow-xl hover:shadow-primary/30"
-            disabled={login.isPending}
-            data-testid="button-sign-in"
-          >
-            {login.isPending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              "Sign In"
-            )}
-          </Button>
+            <Button
+              type="submit"
+              className="w-full h-12 text-base font-bold rounded-xl mt-2"
+              style={{
+                background: 'linear-gradient(135deg, #0ab4e6 0%, #0082b5 100%)',
+                boxShadow: '0 4px 24px rgba(10,180,230,0.3)',
+              }}
+              disabled={login.isPending}
+              data-testid="button-sign-in"
+            >
+              {login.isPending ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                "Sign In"
+              )}
+            </Button>
 
-          <div className="text-center pt-2">
-            <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-primary transition-colors font-medium" data-testid="link-forgot-password">
-              Forgot your password?
-            </Link>
-          </div>
-        </form>
+            <div className="text-center pt-1">
+              <Link
+                href="/forgot-password"
+                className="text-xs text-muted-foreground hover:text-primary transition-colors font-semibold tracking-wide uppercase"
+                data-testid="link-forgot-password"
+              >
+                Forgot your password?
+              </Link>
+            </div>
+          </form>
+        </div>
+
+        {/* Footer */}
+        <p className="text-center text-[10px] text-white/20 mt-6 tracking-widest uppercase">
+          © {new Date().getFullYear()} Securiport (SL) Limited
+        </p>
       </div>
     </div>
   );

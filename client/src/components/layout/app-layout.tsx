@@ -24,12 +24,20 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
             className="flex items-center gap-4 cursor-pointer group"
             onClick={() => setLocation(user?.role === 'admin' ? '/admin' : '/employee')}
           >
-            <div className="flex items-center justify-center transition-all duration-500 group-hover:scale-110">
-              <img src="/logo.png" alt="Securiport Logo" className="h-14 w-auto object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
+            <div
+              className="flex items-center justify-center rounded-xl overflow-hidden px-2.5 py-1 transition-all duration-500 group-hover:scale-105"
+              style={{ background: 'linear-gradient(135deg, #0c1929 0%, #0e2240 100%)', border: '1px solid rgba(10,180,230,0.2)' }}
+            >
+              <img
+                src="/logo.png"
+                alt="Securiport"
+                className="h-9 w-auto object-contain"
+                style={{ filter: 'drop-shadow(0 0 8px rgba(10,180,230,0.3))' }}
+              />
             </div>
             <div className="hidden sm:block border-l border-white/10 pl-4">
-              <h1 className="font-display font-extrabold text-xl leading-tight tracking-tighter text-white">SECURIPORT</h1>
-              <p className="text-[10px] text-primary uppercase tracking-[0.2em] font-black">Sierra Leone Employee Medical Portal</p>
+              <h1 className="font-display font-extrabold text-[15px] leading-tight tracking-tight text-white">SECURIPORT</h1>
+              <p className="text-[9px] text-primary uppercase tracking-[0.25em] font-black">Sierra Leone Employees Medical Portal</p>
             </div>
           </div>
 
