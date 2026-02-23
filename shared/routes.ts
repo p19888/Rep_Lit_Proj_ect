@@ -197,6 +197,21 @@ export const api = {
     },
   },
   medicalRecords: {
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/medical-records/:id' as const,
+      input: z.object({
+        description: z.string().min(1).optional(),
+        amount: z.number().int().min(0).optional(),
+        visitDate: z.string().optional(),
+      }),
+      responses: {
+        200: medicalRecordResponseSchema,
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+        404: errorSchemas.notFound,
+      },
+    },
     listByEmployee: {
       method: 'GET' as const,
       path: '/api/employees/:employeeId/medical-records' as const,

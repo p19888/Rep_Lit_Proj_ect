@@ -15,6 +15,7 @@ export interface IStorage {
   getEmployees(): Promise<User[]>;
   createMedicalRecord(record: InsertMedicalRecord): Promise<MedicalRecord>;
   getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]>;
+  updateMedicalRecord(id: number, updates: { description?: string; amount?: number; visitDate?: Date }): Promise<MedicalRecord>;
   deleteMedicalRecord(id: number): Promise<void>;
   deleteRecordsByEmployee(employeeId: number): Promise<void>;
 }
@@ -54,6 +55,11 @@ export class DatabaseStorage implements IStorage {
 
   async getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]> {
     return await db.select().from(medicalRecords).where(eq(medicalRecords.employeeId, employeeId)).orderBy(medicalRecords.visitDate);
+  }
+
+  async updateMedicalRecord(id: number, updates: { description?: string; amount?: number; visitDate?: Date }): Promise<MedicalRecord> {
+    const [updated] = await db.update(medicalRecords).set(updates).where(eq(medicalRecords.id, id)).returning();
+    return updated;
   }
 
   async deleteMedicalRecord(id: number): Promise<void> {

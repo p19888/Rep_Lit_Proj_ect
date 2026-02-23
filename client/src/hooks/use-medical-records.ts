@@ -40,6 +40,33 @@ export function useDeleteMedicalRecord(employeeId: number) {
   });
 }
 
+export function useUpdateMedicalRecord(employeeId: number) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: { description?: string; amount?: number; visitDate?: string } }) => {
+      const res = await fetch(`/api/medical-records/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Failed to update record');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.medicalRecords.listByEmployee.path, employeeId] });
+      queryClient.invalidateQueries({ queryKey: [api.employees.get.path, employeeId] });
+      queryClient.invalidateQueries({ queryKey: [api.employees.list.path] });
+      toast({ title: 'Record Updated', description: 'Medical record has been updated.' });
+    },
+    onError: () => {
+      toast({ title: 'Error', description: 'Failed to update record.', variant: 'destructive' });
+    },
+  });
+}
+
 export function useCreateMedicalRecord(employeeId: number) {
   const queryClient = useQueryClient();
   const { toast } = useToast();

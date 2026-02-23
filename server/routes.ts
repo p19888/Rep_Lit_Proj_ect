@@ -386,6 +386,28 @@ export async function registerRoutes(
     }
   });
 
+  // Update medical record (admin only)
+  app.patch('/api/medical-records/:id', requireAdmin, async (req, res) => {
+    try {
+      const recordId = Number(req.params.id);
+      if (isNaN(recordId)) return res.status(400).json({ message: 'Invalid record ID' });
+      const input = api.medicalRecords.update.input.parse(req.body);
+      const updated = await storage.updateMedicalRecord(recordId, {
+        ...(input.description && { description: input.description }),
+        ...(input.amount !== undefined && { amount: input.amount }),
+        ...(input.visitDate && { visitDate: new Date(input.visitDate) }),
+      });
+      if (!updated) return res.status(404).json({ message: 'Record not found' });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  });
+
   // Delete medical record (admin only)
   app.delete('/api/medical-records/:id', requireAdmin, async (req, res) => {
     try {

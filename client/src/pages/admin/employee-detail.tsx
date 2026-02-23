@@ -1,6 +1,6 @@
 import { useParams, Link } from "wouter";
 import { useEmployee, useRecordDeduction } from "@/hooks/use-employees";
-import { useMedicalRecords, useCreateMedicalRecord, useDeleteMedicalRecord } from "@/hooks/use-medical-records";
+import { useMedicalRecords, useCreateMedicalRecord, useDeleteMedicalRecord, useUpdateMedicalRecord } from "@/hooks/use-medical-records";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ThresholdCard } from "@/components/ui/threshold-card";
 import { Card } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle, Pencil } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 
@@ -21,12 +21,16 @@ export default function EmployeeDetail() {
   const { data: records, isLoading: isRecLoading } = useMedicalRecords(employeeId);
   const createRecord = useCreateMedicalRecord(employeeId);
   const deleteRecord = useDeleteMedicalRecord(employeeId);
+  const updateRecord = useUpdateMedicalRecord(employeeId);
   const recordDeduction = useRecordDeduction(employeeId);
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [formData, setFormData] = useState({ description: "", amount: "" });
 
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; description: string } | null>(null);
+
+  type EditRecord = { id: number; description: string; amount: string; visitDate: string };
+  const [editTarget, setEditTarget] = useState<EditRecord | null>(null);
 
   const [isDeductionDialogOpen, setIsDeductionDialogOpen] = useState(false);
   const [deductionAmount, setDeductionAmount] = useState("");
@@ -51,6 +55,31 @@ export default function EmployeeDetail() {
     deleteRecord.mutate(deleteTarget.id, {
       onSuccess: () => setDeleteTarget(null),
     });
+  };
+
+  const openEdit = (record: { id: number; description: string; amount: number; visitDate: string | Date }) => {
+    setEditTarget({
+      id: record.id,
+      description: record.description,
+      amount: String(record.amount),
+      visitDate: format(new Date(record.visitDate), 'yyyy-MM-dd'),
+    });
+  };
+
+  const handleEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    updateRecord.mutate(
+      {
+        id: editTarget.id,
+        data: {
+          description: editTarget.description,
+          amount: Math.round(parseFloat(editTarget.amount)),
+          visitDate: new Date(editTarget.visitDate).toISOString(),
+        },
+      },
+      { onSuccess: () => setEditTarget(null) }
+    );
   };
 
   const handleDeductionSubmit = (e: React.FormEvent) => {
@@ -250,6 +279,63 @@ export default function EmployeeDetail() {
         </div>
       </div>
 
+      {/* Edit Record Dialog */}
+      <Dialog open={!!editTarget} onOpenChange={(open) => { if (!open) setEditTarget(null); }}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-display flex items-center gap-2">
+              <Pencil className="w-4 h-4 text-primary" />
+              Edit Medical Record
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground text-sm">
+              Correct the details of this visitation record.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditSubmit} className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label>Visit Date</Label>
+              <Input
+                required
+                type="date"
+                value={editTarget?.visitDate || ""}
+                onChange={e => setEditTarget(t => t ? { ...t, visitDate: e.target.value } : t)}
+                max={new Date().toISOString().split('T')[0]}
+                className="bg-black/20 border-white/10"
+                data-testid="input-edit-visit-date"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description / Reason</Label>
+              <Input
+                required
+                value={editTarget?.description || ""}
+                onChange={e => setEditTarget(t => t ? { ...t, description: e.target.value } : t)}
+                className="bg-black/20 border-white/10"
+                placeholder="General Checkup"
+                data-testid="input-edit-description"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Cost (SLL)</Label>
+              <Input
+                required
+                type="number"
+                step="1"
+                min="0"
+                value={editTarget?.amount || ""}
+                onChange={e => setEditTarget(t => t ? { ...t, amount: e.target.value } : t)}
+                className="bg-black/20 border-white/10"
+                placeholder="150000"
+                data-testid="input-edit-amount"
+              />
+            </div>
+            <Button type="submit" className="w-full bg-primary" disabled={updateRecord.isPending} data-testid="button-save-edit-record">
+              {updateRecord.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Delete Record Confirmation */}
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
@@ -303,7 +389,7 @@ export default function EmployeeDetail() {
                   <TableHead className="font-semibold text-white w-32">Date</TableHead>
                   <TableHead className="font-semibold text-white">Description</TableHead>
                   <TableHead className="font-semibold text-white text-right">Amount</TableHead>
-                  <TableHead className="w-12"></TableHead>
+                  <TableHead className="w-20"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -325,14 +411,24 @@ export default function EmployeeDetail() {
                       <TableCell className="font-medium text-white">{record.description}</TableCell>
                       <TableCell className="text-right font-semibold">{formatCurrency(record.amount)}</TableCell>
                       <TableCell>
-                        <button
-                          onClick={() => setDeleteTarget({ id: record.id, description: record.description })}
-                          className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                          title="Delete record"
-                          data-testid={`button-delete-record-${record.id}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => openEdit(record)}
+                            className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                            title="Edit record"
+                            data-testid={`button-edit-record-${record.id}`}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteTarget({ id: record.id, description: record.description })}
+                            className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                            title="Delete record"
+                            data-testid={`button-delete-record-${record.id}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
