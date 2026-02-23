@@ -35,12 +35,12 @@ export function useRecordDeduction(employeeId: number) {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async (amount: number) => {
+    mutationFn: async ({ amount, deductionMonth, note }: { amount: number; deductionMonth: string; note?: string }) => {
       const url = buildUrl(api.employees.recordDeduction.path, { id: employeeId });
       const res = await fetch(url, {
         method: api.employees.recordDeduction.method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({ amount, deductionMonth, note }),
         credentials: 'include',
       });
       const body = await res.json();
@@ -50,6 +50,7 @@ export function useRecordDeduction(employeeId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.employees.get.path, employeeId] });
       queryClient.invalidateQueries({ queryKey: [api.employees.list.path] });
+      queryClient.invalidateQueries({ queryKey: ['/api/employees/deductions', employeeId] });
       toast({ title: 'Deduction Recorded', description: 'Salary deduction has been logged. Excess allowance cleared.' });
     },
     onError: (error: Error) => {

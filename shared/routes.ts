@@ -179,6 +179,23 @@ export const api = {
       },
     },
   },
+  salaryDeductions: {
+    listByEmployee: {
+      method: 'GET' as const,
+      path: '/api/employees/:employeeId/deductions' as const,
+      responses: {
+        200: z.array(z.object({
+          id: z.number(),
+          employeeId: z.number(),
+          amount: z.number(),
+          deductionMonth: z.string(),
+          note: z.string().nullable(),
+          createdAt: z.string().or(z.date()),
+        })),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
   medicalRecords: {
     listByEmployee: {
       method: 'GET' as const,

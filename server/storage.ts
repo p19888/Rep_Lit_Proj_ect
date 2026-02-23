@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { users, medicalRecords } from "@shared/schema";
-import type { User, InsertUser, MedicalRecord, InsertMedicalRecord, CreateEmployeeRequest } from "@shared/schema";
+import { users, medicalRecords, salaryDeductions } from "@shared/schema";
+import type { User, InsertUser, MedicalRecord, InsertMedicalRecord, SalaryDeduction, CreateEmployeeRequest } from "@shared/schema";
 import { eq } from "drizzle-orm";
 
 export interface IStorage {
@@ -8,7 +8,9 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, updates: Partial<User>): Promise<User>;
-  recordDeduction(employeeId: number, amount: number): Promise<User>;
+  recordDeduction(employeeId: number, amount: number, deductionMonth: string, note?: string): Promise<User>;
+  getDeductionsByEmployee(employeeId: number): Promise<SalaryDeduction[]>;
+  deleteDeductionsByEmployee(employeeId: number): Promise<void>;
   deleteEmployee(id: number): Promise<void>;
   getEmployees(): Promise<User[]>;
   createMedicalRecord(record: InsertMedicalRecord): Promise<MedicalRecord>;
@@ -62,15 +64,25 @@ export class DatabaseStorage implements IStorage {
     await db.delete(medicalRecords).where(eq(medicalRecords.employeeId, employeeId));
   }
 
-  async recordDeduction(employeeId: number, amount: number): Promise<User> {
+  async recordDeduction(employeeId: number, amount: number, deductionMonth: string, note?: string): Promise<User> {
     const [employee] = await db.select().from(users).where(eq(users.id, employeeId));
     const newDeducted = (employee.deductedAmount || 0) + amount;
+    await db.insert(salaryDeductions).values({ employeeId, amount, deductionMonth, note: note || null });
     const [updated] = await db.update(users).set({ deductedAmount: newDeducted }).where(eq(users.id, employeeId)).returning();
     return updated;
   }
 
+  async getDeductionsByEmployee(employeeId: number): Promise<SalaryDeduction[]> {
+    return await db.select().from(salaryDeductions).where(eq(salaryDeductions.employeeId, employeeId)).orderBy(salaryDeductions.createdAt);
+  }
+
+  async deleteDeductionsByEmployee(employeeId: number): Promise<void> {
+    await db.delete(salaryDeductions).where(eq(salaryDeductions.employeeId, employeeId));
+  }
+
   async deleteEmployee(id: number): Promise<void> {
     await db.delete(medicalRecords).where(eq(medicalRecords.employeeId, id));
+    await db.delete(salaryDeductions).where(eq(salaryDeductions.employeeId, id));
     await db.delete(users).where(eq(users.id, id));
   }
 }

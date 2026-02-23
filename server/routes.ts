@@ -334,16 +334,32 @@ export async function registerRoutes(
     }
   });
 
+  // List salary deductions for an employee (admin or own)
+  app.get('/api/employees/:employeeId/deductions', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+    const empId = Number(req.params.employeeId);
+    const currentUser = req.user as any;
+    if (currentUser.role !== 'admin' && currentUser.id !== empId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const deductions = await storage.getDeductionsByEmployee(empId);
+    res.json(deductions);
+  });
+
   // Record salary deduction for an employee (admin only)
   app.post('/api/employees/:id/deduction', requireAdmin, async (req, res) => {
     try {
       const empId = Number(req.params.id);
-      const { amount } = api.employees.recordDeduction.input.parse(req.body);
+      const inputSchema = api.employees.recordDeduction.input.extend({
+        deductionMonth: z.string().regex(/^\d{4}-\d{2}$/, 'Must be YYYY-MM format'),
+        note: z.string().optional(),
+      });
+      const { amount, deductionMonth, note } = inputSchema.parse(req.body);
       const employee = await storage.getUser(empId);
       if (!employee || employee.role !== 'employee') {
         return res.status(404).json({ message: 'Employee not found' });
       }
-      const updated = await storage.recordDeduction(empId, amount);
+      const updated = await storage.recordDeduction(empId, amount, deductionMonth, note);
       const { password: _, ...empWithoutPassword } = updated;
       res.json({ ...empWithoutPassword, totalSpent: await getTotalSpent(updated.id) });
     } catch (err) {

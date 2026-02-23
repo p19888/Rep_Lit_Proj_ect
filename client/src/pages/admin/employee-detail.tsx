@@ -30,6 +30,8 @@ export default function EmployeeDetail() {
 
   const [isDeductionDialogOpen, setIsDeductionDialogOpen] = useState(false);
   const [deductionAmount, setDeductionAmount] = useState("");
+  const [deductionMonth, setDeductionMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [deductionNote, setDeductionNote] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,10 +56,11 @@ export default function EmployeeDetail() {
   const handleDeductionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cents = Math.round(parseFloat(deductionAmount) * 100);
-    recordDeduction.mutate(cents, {
+    recordDeduction.mutate({ amount: cents, deductionMonth, note: deductionNote || undefined }, {
       onSuccess: () => {
         setIsDeductionDialogOpen(false);
         setDeductionAmount("");
+        setDeductionNote("");
       },
     });
   };
@@ -139,6 +142,18 @@ export default function EmployeeDetail() {
 
                   <form onSubmit={handleDeductionSubmit} className="space-y-4 mt-2">
                     <div className="space-y-2">
+                      <Label>Salary Month</Label>
+                      <Input
+                        required
+                        type="month"
+                        value={deductionMonth}
+                        onChange={e => setDeductionMonth(e.target.value)}
+                        className="bg-black/20 border-white/10"
+                        data-testid="input-deduction-month"
+                      />
+                      <p className="text-xs text-muted-foreground">The month from which this deduction is taken.</p>
+                    </div>
+                    <div className="space-y-2">
                       <Label>Deduction Amount (SLL)</Label>
                       <Input
                         required
@@ -152,8 +167,19 @@ export default function EmployeeDetail() {
                         data-testid="input-deduction-amount"
                       />
                       <p className="text-xs text-muted-foreground">
-                        Enter the full excess ({formatCurrency(excessAmount)}) or a partial amount.
+                        Excess is {formatCurrency(excessAmount)}. Enter full or partial amount.
                       </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Note <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                      <Input
+                        type="text"
+                        value={deductionNote}
+                        onChange={e => setDeductionNote(e.target.value)}
+                        className="bg-black/20 border-white/10"
+                        placeholder="e.g. Excess medical deduction"
+                        data-testid="input-deduction-note"
+                      />
                     </div>
                     <Button
                       type="submit"

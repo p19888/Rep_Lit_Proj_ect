@@ -17,6 +17,15 @@ export const users = pgTable("users", {
   deductedAmount: integer("deducted_amount").notNull().default(0),
 });
 
+export const salaryDeductions = pgTable("salary_deductions", {
+  id: serial("id").primaryKey(),
+  employeeId: integer("employee_id").notNull().references(() => users.id),
+  amount: integer("amount").notNull(), // in cents
+  deductionMonth: text("deduction_month").notNull(), // "YYYY-MM" e.g. "2026-02"
+  note: text("note"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const medicalRecords = pgTable("medical_records", {
   id: serial("id").primaryKey(),
   employeeId: integer("employee_id").notNull().references(() => users.id),
@@ -28,6 +37,7 @@ export const medicalRecords = pgTable("medical_records", {
 // === RELATIONS ===
 export const usersRelations = relations(users, ({ many }) => ({
   medicalRecords: many(medicalRecords),
+  salaryDeductions: many(salaryDeductions),
 }));
 
 export const medicalRecordsRelations = relations(medicalRecords, ({ one }) => ({
@@ -37,9 +47,17 @@ export const medicalRecordsRelations = relations(medicalRecords, ({ one }) => ({
   }),
 }));
 
+export const salaryDeductionsRelations = relations(salaryDeductions, ({ one }) => ({
+  employee: one(users, {
+    fields: [salaryDeductions.employeeId],
+    references: [users.id],
+  }),
+}));
+
 // === BASE SCHEMAS ===
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertMedicalRecordSchema = createInsertSchema(medicalRecords).omit({ id: true, visitDate: true });
+export const insertSalaryDeductionSchema = createInsertSchema(salaryDeductions).omit({ id: true, createdAt: true });
 
 // === EXPLICIT API CONTRACT TYPES ===
 
@@ -48,6 +66,8 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type MedicalRecord = typeof medicalRecords.$inferSelect;
 export type InsertMedicalRecord = z.infer<typeof insertMedicalRecordSchema>;
+export type SalaryDeduction = typeof salaryDeductions.$inferSelect;
+export type InsertSalaryDeduction = z.infer<typeof insertSalaryDeductionSchema>;
 
 // Request types
 export type CreateEmployeeRequest = Omit<InsertUser, "role" | "requirePasswordChange">;
