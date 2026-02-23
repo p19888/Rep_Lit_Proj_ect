@@ -19,7 +19,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-background relative overflow-hidden">
       {/* Background Image Overlay */}
       <div 
-        className="absolute inset-0 z-0 opacity-20 grayscale"
+        className="absolute inset-0 z-0 opacity-40 grayscale-0"
         style={{
           backgroundImage: 'url("https://mir-s3-cdn-cf.behance.net/project_modules/1400/29e314243499385.679124483a991.jpg")',
           backgroundSize: 'cover',
