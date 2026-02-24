@@ -300,6 +300,28 @@ export async function registerRoutes(
     }
   });
 
+  app.post('/api/employees/:id/reset-password', requireAdmin, async (req, res) => {
+    try {
+      const empId = Number(req.params.id);
+      const { newPassword } = z.object({ newPassword: z.string().min(6) }).parse(req.body);
+      const employee = await storage.getUser(empId);
+      if (!employee || employee.role !== 'employee') {
+        return res.status(404).json({ message: 'Employee not found' });
+      }
+      await storage.updateUser(empId, {
+        password: hashPassword(newPassword),
+        requirePasswordChange: true,
+      });
+      res.json({ message: 'Password reset successfully. Employee will be required to change it on next login.' });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        res.status(400).json({ message: err.errors[0].message });
+      } else {
+        res.status(500).json({ message: 'Internal server error' });
+      }
+    }
+  });
+
   app.delete('/api/employees/:id', requireAdmin, async (req, res) => {
     try {
       const empId = Number(req.params.id);

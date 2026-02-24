@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle, Pencil, Users, User } from "lucide-react";
+import { ArrowLeft, Plus, Calendar, FileText, Loader2, Trash2, AlertTriangle, MinusCircle, Pencil, Users, User, KeyRound, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 
@@ -43,6 +43,41 @@ export default function EmployeeDetail() {
 
   // Dependant rename state
   const [editingDep, setEditingDep] = useState<{ id: number; name: string } | null>(null);
+
+  // Reset password state
+  const [isResetPwOpen, setIsResetPwOpen] = useState(false);
+  const [resetPw, setResetPw] = useState("");
+  const [showResetPw, setShowResetPw] = useState(false);
+  const [resetPwError, setResetPwError] = useState("");
+  const [resetPwSuccess, setResetPwSuccess] = useState("");
+  const [isResetPwPending, setIsResetPwPending] = useState(false);
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetPwError("");
+    setResetPwSuccess("");
+    if (resetPw.length < 6) {
+      setResetPwError("Password must be at least 6 characters.");
+      return;
+    }
+    setIsResetPwPending(true);
+    try {
+      const res = await fetch(`/api/employees/${employeeId}/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword: resetPw }),
+        credentials: "include",
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.message || "Failed to reset password");
+      setResetPwSuccess(body.message);
+      setResetPw("");
+    } catch (err: any) {
+      setResetPwError(err.message || "Something went wrong.");
+    } finally {
+      setIsResetPwPending(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,6 +211,56 @@ export default function EmployeeDetail() {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Reset Password Dialog */}
+            <Dialog open={isResetPwOpen} onOpenChange={(open) => { setIsResetPwOpen(open); if (!open) { setResetPw(""); setResetPwError(""); setResetPwSuccess(""); setShowResetPw(false); } }}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="border-white/10 text-muted-foreground hover:text-white hover:bg-white/5" data-testid="button-reset-password">
+                  <KeyRound className="w-4 h-4 mr-2" />
+                  Reset Password
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[400px] bg-card border-white/10">
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-display flex items-center gap-2">
+                    <KeyRound className="w-5 h-5 text-primary" />
+                    Reset Employee Password
+                  </DialogTitle>
+                  <DialogDescription className="text-muted-foreground text-sm mt-1">
+                    Set a new temporary password for <span className="text-white font-medium">{employee?.name}</span>. They will be required to change it and set up a security question on next login.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleResetPassword} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label>New Temporary Password</Label>
+                    <div className="relative">
+                      <Input
+                        type={showResetPw ? "text" : "password"}
+                        required
+                        value={resetPw}
+                        onChange={e => setResetPw(e.target.value)}
+                        className="bg-black/20 border-white/10 pr-10"
+                        placeholder="Min. 6 characters"
+                        data-testid="input-reset-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPw(v => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors"
+                        tabIndex={-1}
+                      >
+                        {showResetPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  {resetPwError && <p className="text-sm text-destructive font-medium" data-testid="text-reset-error">{resetPwError}</p>}
+                  {resetPwSuccess && <p className="text-sm text-green-400 font-medium" data-testid="text-reset-success">{resetPwSuccess}</p>}
+                  <Button type="submit" className="w-full bg-primary" disabled={isResetPwPending} data-testid="button-confirm-reset">
+                    {isResetPwPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Reset Password"}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+
             {isOver && (
               <Dialog open={isDeductionDialogOpen} onOpenChange={setIsDeductionDialogOpen}>
                 <DialogTrigger asChild>
