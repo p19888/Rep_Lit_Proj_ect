@@ -88,10 +88,18 @@ export async function registerRoutes(
 
   // --- Auth Routes ---
 
-  app.post(api.auth.login.path, passport.authenticate("local"), async (req, res) => {
-    const user = req.user as any;
-    const { password, ...userWithoutPassword } = user;
-    res.json({ ...userWithoutPassword, totalSpent: await getTotalSpent(user.id) });
+  app.post(api.auth.login.path, (req, res, next) => {
+    passport.authenticate("local", (err: any, user: any, info: any) => {
+      if (err) return next(err);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+      req.logIn(user, async (loginErr) => {
+        if (loginErr) return next(loginErr);
+        const { password, ...userWithoutPassword } = user;
+        res.json({ ...userWithoutPassword, totalSpent: await getTotalSpent(user.id) });
+      });
+    })(req, res, next);
   });
 
   app.post(api.auth.logout.path, (req, res) => {
