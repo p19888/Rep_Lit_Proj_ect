@@ -268,7 +268,7 @@ export async function registerRoutes(
       const baseInput = api.employees.create.input.parse(req.body);
       const newEmployeeData = {
         ...baseInput,
-        password: hashPassword("changeme123"),
+        password: hashPassword("Securiport@123"),
         role: "employee",
         requirePasswordChange: true,
       };
@@ -535,7 +535,7 @@ async function seedDatabase() {
   if (!admin) {
     await storage.createUser({
       username: "admin",
-      password: hashPassword("admin123"),
+      password: hashPassword("SecuriportAdmin@123"),
       name: "Securiport Admin",
       role: "admin",
       requirePasswordChange: false,
