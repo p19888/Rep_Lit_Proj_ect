@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Users, Search, AlertTriangle, CheckCircle2, ChevronRight, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Users, Search, AlertTriangle, CheckCircle2, ChevronRight, Pencil, Trash2, Loader2, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
 import type { UserResponse } from "@shared/routes";
@@ -21,6 +21,7 @@ export default function AdminDashboard() {
   const [search, setSearch] = useState("");
 
   const [addFormData, setAddFormData] = useState({ name: "", username: "", password: "", medicalThreshold: "" });
+  const [showPassword, setShowPassword] = useState(false);
 
   // Edit state
   const [editTarget, setEditTarget] = useState<UserResponse | null>(null);
@@ -110,7 +111,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Add Employee Dialog */}
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <Dialog open={isAddDialogOpen} onOpenChange={(open) => { setIsAddDialogOpen(open); if (!open) setShowPassword(false); }}>
           <DialogTrigger asChild>
             <Button className="bg-primary text-primary-foreground h-11 px-6 shadow-lg shadow-primary/20" data-testid="button-add-employee">
               <Plus className="w-4 h-4 mr-2" />
@@ -135,7 +136,25 @@ export default function AdminDashboard() {
               </div>
               <div className="space-y-2">
                 <Label>Initial Password</Label>
-                <Input required type="password" value={addFormData.password} onChange={e => setAddFormData({ ...addFormData, password: e.target.value })} className="bg-black/20 border-white/10" data-testid="input-password" />
+                <div className="relative">
+                  <Input
+                    required
+                    type={showPassword ? "text" : "password"}
+                    value={addFormData.password}
+                    onChange={e => setAddFormData({ ...addFormData, password: e.target.value })}
+                    className="bg-black/20 border-white/10 pr-10"
+                    data-testid="input-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-white transition-colors"
+                    data-testid="button-toggle-password"
+                    tabIndex={-1}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
                 <p className="text-xs text-muted-foreground">Employee will be required to change this on first login.</p>
               </div>
               <div className="space-y-2">
