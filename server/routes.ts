@@ -21,6 +21,8 @@ const DEFAULT_DEPENDANTS = [
   { name: "Dependant 1", relationship: "Dependant 1" },
   { name: "Dependant 2", relationship: "Dependant 2" },
   { name: "Dependant 3", relationship: "Dependant 3" },
+  { name: "Dependant 4", relationship: "Dependant 4" },
+  { name: "Dependant 5", relationship: "Dependant 5" },
 ];
 
 export async function registerRoutes(
