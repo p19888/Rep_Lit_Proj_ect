@@ -51,9 +51,15 @@ export async function registerRoutes(
     new LocalStrategy(async (username, password, done) => {
       try {
         const user = await storage.getUserByUsername(username);
-        if (!user || user.password !== hashPassword(password)) {
+        if (!user) {
           return done(null, false, { message: "Invalid username or password" });
         }
+        
+        const providedHash = hashPassword(password);
+        if (user.password !== providedHash) {
+          return done(null, false, { message: "Invalid username or password" });
+        }
+        
         return done(null, user);
       } catch (err) {
         return done(err);
