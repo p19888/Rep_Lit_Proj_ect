@@ -134,7 +134,7 @@ export default function EmployeeSettings() {
               <div className="space-y-2">
                 <Label>Your Answer</Label>
                 <Input
-                  type="password"
+                  type="text"
                   required
                   data-testid="input-security-answer"
                   value={securityForm.answer}
@@ -146,7 +146,7 @@ export default function EmployeeSettings() {
               <div className="space-y-2">
                 <Label>Confirm Answer</Label>
                 <Input
-                  type="password"
+                  type="text"
                   required
                   data-testid="input-confirm-answer"
                   value={securityForm.confirmAnswer}
