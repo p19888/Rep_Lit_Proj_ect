@@ -52,12 +52,12 @@ export async function registerRoutes(
       try {
         const user = await storage.getUserByUsername(username);
         if (!user) {
-          return done(null, false, { message: "Invalid username or password" });
+          return done(null, false, { message: "Invalid login" });
         }
         
         const providedHash = hashPassword(password);
         if (user.password !== providedHash) {
-          return done(null, false, { message: "Invalid username or password" });
+          return done(null, false, { message: "Invalid login" });
         }
         
         return done(null, user);
@@ -98,7 +98,7 @@ export async function registerRoutes(
     passport.authenticate("local", (err: any, user: any, info: any) => {
       if (err) return next(err);
       if (!user) {
-        return res.status(401).json({ message: "Invalid username or password" });
+        return res.status(401).json({ message: "Invalid login" });
       }
       req.logIn(user, async (loginErr) => {
         if (loginErr) return next(loginErr);
