@@ -110,8 +110,15 @@ export async function registerRoutes(
     try {
       const { password } = z.object({ password: z.string().min(6) }).parse(req.body);
       const user = req.user as any;
+      const hashedNew = hashPassword(password);
+
+      if (user.password === hashedNew || user.previousPassword === hashedNew) {
+        return res.status(400).json({ message: "New password cannot be the same as your current or previous password." });
+      }
+
       const updatedUser = await storage.updateUser(user.id, {
-        password: hashPassword(password),
+        password: hashedNew,
+        previousPassword: user.password,
         requirePasswordChange: false,
       });
       const { password: _, ...userWithoutPassword } = updatedUser;
@@ -145,7 +152,12 @@ export async function registerRoutes(
         updates.username = newUsername;
       }
       if (newPassword) {
-        updates.password = hashPassword(newPassword);
+        const hashedNew = hashPassword(newPassword);
+        if (user.password === hashedNew || user.previousPassword === hashedNew) {
+          return res.status(400).json({ message: "New password cannot be the same as your current or previous password.", field: "newPassword" });
+        }
+        updates.password = hashedNew;
+        updates.previousPassword = user.password;
       }
 
       const updatedUser = await storage.updateUser(user.id, updates);
@@ -194,7 +206,17 @@ export async function registerRoutes(
       if (user.securityAnswer !== hashPassword(securityAnswer.toLowerCase().trim())) {
         return res.status(400).json({ message: "Security answer is incorrect" });
       }
-      await storage.updateUser(user.id, { password: hashPassword(newPassword) });
+
+      const hashedNew = hashPassword(newPassword);
+      if (user.password === hashedNew || user.previousPassword === hashedNew) {
+        return res.status(400).json({ message: "New password cannot be the same as your current or previous password." });
+      }
+
+      await storage.updateUser(user.id, {
+        password: hashedNew,
+        previousPassword: user.password,
+        requirePasswordChange: false
+      });
       res.json({ message: "Password reset successfully. You can now log in." });
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -308,8 +330,14 @@ export async function registerRoutes(
       if (!employee || employee.role !== 'employee') {
         return res.status(404).json({ message: 'Employee not found' });
       }
+      const hashedNew = hashPassword(newPassword);
+      if (employee.password === hashedNew || employee.previousPassword === hashedNew) {
+        return res.status(400).json({ message: "New password cannot be the same as the current or previous password." });
+      }
+
       await storage.updateUser(empId, {
-        password: hashPassword(newPassword),
+        password: hashedNew,
+        previousPassword: employee.password,
         requirePasswordChange: true,
       });
       res.json({ message: 'Password reset successfully. Employee will be required to change it on next login.' });

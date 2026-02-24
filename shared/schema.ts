@@ -15,6 +15,7 @@ export const users = pgTable("users", {
   securityQuestion: text("security_question"),
   securityAnswer: text("security_answer"),
   deductedAmount: integer("deducted_amount").notNull().default(0),
+  previousPassword: text("previous_password"),
 });
 
 export const dependants = pgTable("dependants", {

@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { KeyRound, ShieldQuestion, Loader2, Eye, EyeOff } from "lucide-react";
+import { KeyRound, ShieldQuestion, Loader2, Eye, EyeOff, ShieldCheck, Info } from "lucide-react";
 import { Redirect, useLocation } from "wouter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,6 +18,20 @@ const SECURITY_QUESTIONS = [
   "What is the name of the street you grew up on?",
   "What was your childhood nickname?",
 ];
+
+function getPasswordStrength(password: string) {
+  if (!password) return { score: 0, label: "Empty", color: "bg-white/10", textColor: "text-white/20" };
+  let score = 0;
+  if (password.length >= 8) score++;
+  if (/[A-Z]/.test(password)) score++;
+  if (/[0-9]/.test(password)) score++;
+  if (/[^A-Za-z0-9]/.test(password)) score++;
+
+  if (score <= 1) return { score: 1, label: "Weak", color: "bg-destructive", textColor: "text-destructive" };
+  if (score <= 2) return { score: 2, label: "Medium", color: "bg-amber-500", textColor: "text-amber-500" };
+  if (score <= 3) return { score: 3, label: "Strong", color: "bg-primary", textColor: "text-primary" };
+  return { score: 4, label: "Very Strong", color: "bg-success", textColor: "text-success" };
+}
 
 export default function ChangePassword() {
   const { user, isLoading } = useAuth();
@@ -39,6 +53,8 @@ export default function ChangePassword() {
   if (isLoading) return null;
   if (!user) return <Redirect to="/" />;
   if (!user.requirePasswordChange) return <Redirect to={user.role === 'admin' ? '/admin' : '/employee'} />;
+
+  const strength = getPasswordStrength(password);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,11 +89,10 @@ export default function ChangePassword() {
         body: JSON.stringify({ password }),
         credentials: "include",
       });
+      const pwBody = await pwRes.json();
       if (!pwRes.ok) {
-        const body = await pwRes.json();
-        throw new Error(body.message || "Failed to change password");
+        throw new Error(pwBody.message || "Failed to change password");
       }
-      const updatedUser = await pwRes.json();
 
       const sqRes = await fetch(api.auth.setSecurityQuestion.path, {
         method: api.auth.setSecurityQuestion.method,
@@ -90,8 +105,8 @@ export default function ChangePassword() {
         throw new Error(body.message || "Failed to save security question");
       }
 
-      queryClient.setQueryData([api.auth.me.path], { ...updatedUser, securityQuestion });
-      setLocation(updatedUser.role === 'admin' ? '/admin' : '/employee');
+      queryClient.setQueryData([api.auth.me.path], { ...pwBody, securityQuestion });
+      setLocation(pwBody.role === 'admin' ? '/admin' : '/employee');
     } catch (err: any) {
       setError(err.message || "Something went wrong. Please try again.");
     } finally {
@@ -106,13 +121,13 @@ export default function ChangePassword() {
       <div className="w-full max-w-lg p-8 glass-panel rounded-3xl relative z-10 animate-in-slide">
         <div className="flex flex-col items-center mb-8">
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mb-6 border border-primary/20">
-            <KeyRound className="w-7 h-7 text-primary" />
+            <ShieldCheck className="w-7 h-7 text-primary" />
           </div>
           <h1 className="text-2xl font-display font-bold text-white tracking-tight text-center">
-            Account Setup Required
+            Account Security Setup
           </h1>
           <p className="text-muted-foreground mt-2 text-center text-sm">
-            Set your new password and a security question before continuing. This is required once.
+            Please update your credentials to secure your account.
           </p>
         </div>
 
@@ -120,9 +135,9 @@ export default function ChangePassword() {
 
           {/* Password Section */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-primary uppercase tracking-wider">
-              <KeyRound className="w-4 h-4" />
-              New Password
+            <div className="flex items-center gap-2 text-[10px] font-black tracking-[0.25em] text-primary uppercase">
+              <KeyRound className="w-3.5 h-3.5" />
+              Security Credentials
             </div>
 
             <div className="space-y-2">
@@ -134,7 +149,7 @@ export default function ChangePassword() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="bg-black/20 border-white/10 pr-10"
+                  className="bg-black/20 border-white/10 pr-10 h-11"
                   placeholder="Min. 6 characters"
                   data-testid="input-new-password"
                 />
@@ -148,6 +163,28 @@ export default function ChangePassword() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+
+              {/* Strength Meter */}
+              <div className="pt-1">
+                <div className="flex gap-1 h-1 w-full">
+                  <div className={`h-full flex-1 rounded-full transition-colors duration-500 ${strength.score >= 1 ? strength.color : 'bg-white/5'}`} />
+                  <div className={`h-full flex-1 rounded-full transition-colors duration-500 ${strength.score >= 2 ? strength.color : 'bg-white/5'}`} />
+                  <div className={`h-full flex-1 rounded-full transition-colors duration-500 ${strength.score >= 3 ? strength.color : 'bg-white/5'}`} />
+                  <div className={`h-full flex-1 rounded-full transition-colors duration-500 ${strength.score >= 4 ? strength.color : 'bg-white/5'}`} />
+                </div>
+                <div className="flex justify-between items-center mt-1.5">
+                  <p className={`text-[9px] uppercase font-black tracking-wider ${strength.textColor}`}>{strength.label}</p>
+                  <div className="flex items-center gap-1 text-[9px] text-muted-foreground group relative cursor-help">
+                    <Info className="w-3 h-3" />
+                    <span>Password Hints</span>
+                    <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-card border border-white/10 rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+                      <p className="text-[10px] leading-relaxed text-white/70">
+                        Use 8+ characters with uppercase letters, numbers, and symbols for a stronger password.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -159,7 +196,7 @@ export default function ChangePassword() {
                   required
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
-                  className="bg-black/20 border-white/10 pr-10"
+                  className="bg-black/20 border-white/10 pr-10 h-11"
                   placeholder="Repeat new password"
                   data-testid="input-confirm-password"
                 />
@@ -180,18 +217,15 @@ export default function ChangePassword() {
 
           {/* Security Question Section */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-primary uppercase tracking-wider">
-              <ShieldQuestion className="w-4 h-4" />
-              Password Recovery Question
+            <div className="flex items-center gap-2 text-[10px] font-black tracking-[0.25em] text-primary uppercase">
+              <ShieldQuestion className="w-3.5 h-3.5" />
+              Recovery Question
             </div>
-            <p className="text-xs text-muted-foreground -mt-2">
-              This lets you reset your own password if forgotten — without needing admin help.
-            </p>
 
             <div className="space-y-2">
               <Label>Security Question</Label>
               <Select value={securityQuestion} onValueChange={setSecurityQuestion}>
-                <SelectTrigger className="bg-black/20 border-white/10" data-testid="select-security-question">
+                <SelectTrigger className="bg-black/20 border-white/10 h-11" data-testid="select-security-question">
                   <SelectValue placeholder="Choose a question..." />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-white/10">
@@ -210,7 +244,7 @@ export default function ChangePassword() {
                   required
                   value={securityAnswer}
                   onChange={e => setSecurityAnswer(e.target.value)}
-                  className="bg-black/20 border-white/10"
+                  className="bg-black/20 border-white/10 h-11"
                   placeholder="Your answer"
                   data-testid="input-security-answer"
                 />
@@ -222,7 +256,7 @@ export default function ChangePassword() {
                   required
                   value={securityAnswerConfirm}
                   onChange={e => setSecurityAnswerConfirm(e.target.value)}
-                  className="bg-black/20 border-white/10"
+                  className="bg-black/20 border-white/10 h-11"
                   placeholder="Repeat answer"
                   data-testid="input-confirm-answer"
                 />
@@ -234,11 +268,15 @@ export default function ChangePassword() {
 
           <Button
             type="submit"
-            className="w-full h-11 bg-primary hover:bg-primary/90"
+            className="w-full h-12 text-[15px] font-bold rounded-xl mt-2 transition-all"
+            style={{
+              background: 'linear-gradient(135deg, #0ab4e6 0%, #006fa0 100%)',
+              boxShadow: '0 4px 24px rgba(10,180,230,0.25)',
+            }}
             disabled={isPending}
             data-testid="button-submit"
           >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Complete Setup & Continue"}
+            {isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Complete Account Setup"}
           </Button>
         </form>
       </div>
