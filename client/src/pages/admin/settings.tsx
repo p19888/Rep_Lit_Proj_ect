@@ -7,8 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/hooks/use-auth";
 import { useUpdateProfile, useSetSecurityQuestion } from "@/hooks/use-auth";
-import { UserCog, KeyRound, ShieldQuestion, Loader2, CheckCircle2 } from "lucide-react";
+import { UserCog, KeyRound, ShieldQuestion, Loader2, CheckCircle2, Github, ExternalLink } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 const SECURITY_QUESTIONS = [
   "What was the name of your first pet?",
@@ -39,6 +41,31 @@ export default function AdminSettings() {
     confirmAnswer: "",
   });
   const [securityError, setSecurityError] = useState("");
+
+  const [githubForm, setGithubForm] = useState({
+    repoName: "",
+    description: "",
+    isPrivate: true,
+  });
+  const [exportedRepo, setExportedRepo] = useState<{ url: string; name: string; filesExported: number } | null>(null);
+  const [githubError, setGithubError] = useState("");
+
+  const exportToGithub = useMutation({
+    mutationFn: async (data: { repoName: string; description: string; isPrivate: boolean }) => {
+      return apiRequest('/api/github/export', {
+        method: 'POST',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: (data: any) => {
+      setExportedRepo(data);
+      setGithubError("");
+    },
+    onError: (err: any) => {
+      setGithubError(err?.message || "Export failed. Please try again.");
+    },
+  });
 
   const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,6 +122,24 @@ export default function AdminSettings() {
         onError: (err: any) => setSecurityError(err.message),
       }
     );
+  };
+
+  const handleGithubExport = (e: React.FormEvent) => {
+    e.preventDefault();
+    setGithubError("");
+    setExportedRepo(null);
+
+    const repoName = githubForm.repoName.trim();
+    if (!repoName) {
+      setGithubError("Repository name is required.");
+      return;
+    }
+    if (!/^[a-zA-Z0-9._-]+$/.test(repoName)) {
+      setGithubError("Repository name can only contain letters, numbers, hyphens, underscores, and periods.");
+      return;
+    }
+
+    exportToGithub.mutate(githubForm);
   };
 
   return (
@@ -226,6 +271,94 @@ export default function AdminSettings() {
 
             <Button type="submit" className="w-full bg-primary" disabled={setSecurityQuestion.isPending} data-testid="button-save-security">
               {setSecurityQuestion.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Security Question"}
+            </Button>
+          </form>
+        </Card>
+
+        {/* GitHub Export Card */}
+        <Card className="border-white/5 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl">
+          <div className="p-6 border-b border-white/5 bg-white/[0.02]">
+            <h3 className="font-display font-semibold text-lg flex items-center gap-2 text-white">
+              <Github className="w-5 h-5 text-primary" />
+              Export to GitHub
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">Push the full project source code to a new GitHub repository.</p>
+          </div>
+          <form onSubmit={handleGithubExport} className="p-6 space-y-5">
+            <div className="space-y-2">
+              <Label>Repository Name <span className="text-destructive">*</span></Label>
+              <Input
+                type="text"
+                required
+                data-testid="input-repo-name"
+                value={githubForm.repoName}
+                onChange={e => setGithubForm({ ...githubForm, repoName: e.target.value })}
+                className="bg-black/20 border-white/10"
+                placeholder="e.g. my-project"
+              />
+              <p className="text-xs text-muted-foreground">Letters, numbers, hyphens, underscores, and periods only.</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Description <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Input
+                type="text"
+                data-testid="input-repo-description"
+                value={githubForm.description}
+                onChange={e => setGithubForm({ ...githubForm, description: e.target.value })}
+                className="bg-black/20 border-white/10"
+                placeholder="Short description of the project"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Visibility</Label>
+              <Select
+                value={githubForm.isPrivate ? "private" : "public"}
+                onValueChange={v => setGithubForm({ ...githubForm, isPrivate: v === "private" })}
+              >
+                <SelectTrigger className="bg-black/20 border-white/10" data-testid="select-repo-visibility">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-card border-white/10">
+                  <SelectItem value="private">Private</SelectItem>
+                  <SelectItem value="public">Public</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {githubError && <p className="text-sm text-destructive font-medium" data-testid="text-github-error">{githubError}</p>}
+
+            {exportedRepo && (
+              <div className="rounded-lg border border-green-500/20 bg-green-500/10 p-4 space-y-2" data-testid="text-export-success">
+                <div className="flex items-center gap-2 text-green-400 font-medium">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Export successful — {exportedRepo.filesExported} files pushed
+                </div>
+                <a
+                  href={exportedRepo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-sm text-primary underline underline-offset-2"
+                  data-testid="link-exported-repo"
+                >
+                  {exportedRepo.name}
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full bg-primary"
+              disabled={exportToGithub.isPending}
+              data-testid="button-export-github"
+            >
+              {exportToGithub.isPending ? (
+                <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Exporting...</>
+              ) : (
+                <><Github className="w-4 h-4 mr-2" /> Export to GitHub</>
+              )}
             </Button>
           </form>
         </Card>

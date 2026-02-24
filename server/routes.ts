@@ -10,6 +10,9 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { getUncachableGitHubClient } from "./github";
 
 const PgSession = connectPgSimple(session);
 
@@ -464,6 +467,130 @@ export async function registerRoutes(
       } else {
         res.status(500).json({ message: 'Internal server error' });
       }
+    }
+  });
+
+  // --- GitHub Export Route ---
+  app.post('/api/github/export', requireAdmin, async (req, res) => {
+    try {
+      const { repoName, description, isPrivate } = req.body;
+      if (!repoName) {
+        return res.status(400).json({ message: 'Repository name is required.' });
+      }
+
+      const octokit = await getUncachableGitHubClient();
+
+      // Get authenticated user
+      const { data: ghUser } = await octokit.rest.users.getAuthenticated();
+
+      // Collect all source files to export (excluding node_modules, dist, .git, etc.)
+      const EXCLUDED = new Set([
+        'node_modules', '.git', 'dist', '.replit', '.cache', '.upm',
+        'generated-icon.png', 'package-lock.json'
+      ]);
+      const SOURCE_DIRS = ['client', 'server', 'shared', 'script'];
+      const ROOT_FILES = ['package.json', 'tsconfig.json', 'vite.config.ts', 'tailwind.config.ts', 'postcss.config.js', 'drizzle.config.ts', 'components.json'];
+
+      const root = process.cwd();
+
+      function collectFiles(dir: string, base: string = ''): { path: string; content: string }[] {
+        const results: { path: string; content: string }[] = [];
+        const entries = fs.readdirSync(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          if (EXCLUDED.has(entry.name)) continue;
+          const fullPath = path.join(dir, entry.name);
+          const relPath = base ? `${base}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            results.push(...collectFiles(fullPath, relPath));
+          } else {
+            try {
+              const content = fs.readFileSync(fullPath, 'utf-8');
+              results.push({ path: relPath, content });
+            } catch {
+              // skip binary or unreadable files
+            }
+          }
+        }
+        return results;
+      }
+
+      const files: { path: string; content: string }[] = [];
+
+      for (const dir of SOURCE_DIRS) {
+        const dirPath = path.join(root, dir);
+        if (fs.existsSync(dirPath)) {
+          files.push(...collectFiles(dirPath, dir));
+        }
+      }
+
+      for (const file of ROOT_FILES) {
+        const filePath = path.join(root, file);
+        if (fs.existsSync(filePath)) {
+          try {
+            const content = fs.readFileSync(filePath, 'utf-8');
+            files.push({ path: file, content });
+          } catch {
+            // skip
+          }
+        }
+      }
+
+      // Create the repository
+      const { data: repo } = await octokit.rest.repos.createForAuthenticatedUser({
+        name: repoName,
+        description: description || 'Exported from Replit',
+        private: isPrivate !== false,
+        auto_init: false,
+      });
+
+      // Create a git tree with all files
+      const treeItems = await Promise.all(
+        files.map(async (file) => {
+          const blob = await octokit.rest.git.createBlob({
+            owner: ghUser.login,
+            repo: repoName,
+            content: Buffer.from(file.content).toString('base64'),
+            encoding: 'base64',
+          });
+          return {
+            path: file.path,
+            mode: '100644' as const,
+            type: 'blob' as const,
+            sha: blob.data.sha,
+          };
+        })
+      );
+
+      const tree = await octokit.rest.git.createTree({
+        owner: ghUser.login,
+        repo: repoName,
+        tree: treeItems,
+      });
+
+      const commit = await octokit.rest.git.createCommit({
+        owner: ghUser.login,
+        repo: repoName,
+        message: 'Initial export from Replit',
+        tree: tree.data.sha,
+        parents: [],
+      });
+
+      await octokit.rest.git.createRef({
+        owner: ghUser.login,
+        repo: repoName,
+        ref: 'refs/heads/main',
+        sha: commit.data.sha,
+      });
+
+      res.json({
+        url: repo.html_url,
+        name: repo.full_name,
+        filesExported: files.length,
+      });
+    } catch (err: any) {
+      console.error('GitHub export error:', err);
+      const message = err?.response?.data?.message || err?.message || 'Export failed';
+      res.status(500).json({ message });
     }
   });
 
