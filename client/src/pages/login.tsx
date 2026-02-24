@@ -3,12 +3,13 @@ import { useLogin } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const login = useLogin();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -99,16 +100,27 @@ export default function Login() {
 
             <div className="space-y-1.5">
               <Label htmlFor="password" className="text-gray-400 text-xs font-semibold uppercase tracking-wider">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-white/[0.04] border-white/10 h-12 text-white placeholder:text-gray-600 focus:border-primary/60 focus:ring-primary/10 transition-all rounded-xl"
-                placeholder="••••••••"
-                data-testid="input-password"
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="bg-white/[0.04] border-white/10 h-12 text-white placeholder:text-gray-600 focus:border-primary/60 focus:ring-primary/10 transition-all rounded-xl pr-12"
+                  placeholder="••••••••"
+                  data-testid="input-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(v => !v)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                  data-testid="button-toggle-password"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <Button
