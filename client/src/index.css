@@ -102,6 +102,47 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes runway-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(-100%); opacity: 0; }
+  5% { opacity: 1; }
+  95% { opacity: 0.6; }
+  100% { transform: translateY(120vh); opacity: 0; }
+}
+
+@keyframes radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.runway-light {
+  animation: runway-blink 1.4s ease-in-out infinite;
+}
+
+.scan-line-el {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(10,180,230,0.6), transparent);
+  animation: scan-line 6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes scan-line-h {
+  0% { left: -30%; }
+  100% { left: 100%; }
+}
+
 /* Force dark mode styling globally to match the required aesthetic */
 html {
   color-scheme: dark;

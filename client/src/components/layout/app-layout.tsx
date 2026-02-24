@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Settings } from "lucide-react";
+import { LogOut, User as UserIcon, Settings, Plane } from "lucide-react";
 import { useLocation, Link } from "wouter";
 
 interface AppLayoutProps {
@@ -18,64 +18,102 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-background/80 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div 
+      <header className="sticky top-0 z-50 w-full bg-background/90 backdrop-blur-md" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+
+        {/* Thin scanning accent line at very top */}
+        <div className="relative h-[2px] w-full overflow-hidden" style={{ background: 'rgba(10,180,230,0.08)' }}>
+          <div
+            className="absolute inset-y-0"
+            style={{
+              width: '30%',
+              background: 'linear-gradient(90deg, transparent, rgba(10,180,230,0.8), transparent)',
+              animation: 'scan-line-h 4s linear infinite',
+            }}
+          />
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] flex items-center justify-between">
+
+          {/* Logo + Branding */}
+          <div
             className="flex items-center gap-4 cursor-pointer group"
             onClick={() => setLocation(user?.role === 'admin' ? '/admin' : '/employee')}
           >
             <div
               className="flex items-center justify-center rounded-xl overflow-hidden px-2.5 py-1 transition-all duration-500 group-hover:scale-105"
-              style={{ background: 'linear-gradient(135deg, #0c1929 0%, #0e2240 100%)', border: '1px solid rgba(10,180,230,0.2)' }}
+              style={{
+                background: 'linear-gradient(135deg, #0c1929 0%, #0e2240 100%)',
+                border: '1px solid rgba(10,180,230,0.2)',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.3)',
+              }}
             >
               <img
                 src="/logo.png"
                 alt="Securiport"
-                className="h-9 w-auto object-contain"
+                className="h-8 w-auto object-contain"
                 style={{ filter: 'drop-shadow(0 0 8px rgba(10,180,230,0.3))' }}
               />
             </div>
-            <div className="hidden sm:block border-l border-white/10 pl-4">
-              <h1 className="font-display font-extrabold text-[15px] leading-tight tracking-tight text-white">SECURIPORT</h1>
-              <p className="text-[9px] text-primary uppercase tracking-[0.25em] font-black">Sierra Leone Employees Medical Portal</p>
+            <div className="hidden sm:flex flex-col border-l pl-4" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+              <div className="flex items-center gap-2">
+                <span className="font-black text-[14px] tracking-tight text-white leading-none">SECURIPORT</span>
+                <Plane className="w-3 h-3 opacity-40" style={{ color: '#0ab4e6' }} />
+              </div>
+              <p className="text-[9px] font-bold tracking-[0.22em] uppercase mt-0.5" style={{ color: 'rgba(10,180,230,0.7)' }}>
+                SL · Employees Medical Portal
+              </p>
             </div>
           </div>
 
+          {/* Right controls */}
           <div className="flex items-center gap-2 sm:gap-3">
+
+            {/* User chip */}
             {user && (
-              <div className="hidden sm:flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/5 border border-white/5">
-                <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
-                  <UserIcon className="w-3.5 h-3.5 text-primary-foreground" />
+              <div
+                className="hidden sm:flex items-center gap-3 px-4 py-1.5 rounded-full"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
+              >
+                <div
+                  className="w-6 h-6 rounded-full flex items-center justify-center"
+                  style={{ background: 'linear-gradient(135deg, #0ab4e6, #006fa0)' }}
+                >
+                  <UserIcon className="w-3.5 h-3.5 text-white" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium leading-none">{user.name}</span>
-                  <span className="text-xs text-muted-foreground capitalize leading-none mt-1">{user.role}</span>
+                  <span className="text-[13px] font-semibold leading-none text-white">{user.name}</span>
+                  <span className="text-[10px] leading-none mt-0.5 capitalize tracking-wide" style={{ color: 'rgba(255,255,255,0.4)' }}>{user.role}</span>
                 </div>
               </div>
             )}
+
+            {/* Settings */}
             {user && (
               <Link href={user.role === 'admin' ? '/admin/settings' : '/employee/settings'}>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className={`border hover:bg-white/5 hover:text-white transition-colors ${
-                    user.role === 'admin'
-                      ? 'border-primary/30 text-primary hover:border-primary/60'
-                      : 'border-white/10 text-muted-foreground'
-                  }`}
+                  className="transition-colors hover:text-white"
+                  style={user.role === 'admin'
+                    ? { border: '1px solid rgba(10,180,230,0.25)', color: '#0ab4e6' }
+                    : { border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)' }
+                  }
                   data-testid="link-settings"
                 >
                   <Settings className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">{user.role === 'admin' ? 'Account & Password' : 'Settings'}</span>
+                  <span className="hidden sm:inline text-[13px]">{user.role === 'admin' ? 'Account & Password' : 'Settings'}</span>
                 </Button>
               </Link>
             )}
-            <Button 
-              variant="outline" 
-              size="sm" 
+
+            {/* Sign out */}
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => logout.mutate()}
               disabled={logout.isPending}
-              className="border-white/10 hover:bg-white/5 hover:text-white"
+              className="transition-colors hover:text-white text-[13px]"
+              style={{ border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.45)' }}
               data-testid="button-sign-out"
             >
               <LogOut className="w-4 h-4 sm:mr-2" />
@@ -85,16 +123,24 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
         </div>
       </header>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in-fade">
         {(title || subtitle) && (
           <div className="mb-8">
-            {title && <h2 className="text-3xl font-display font-bold text-white tracking-tight">{title}</h2>}
-            {subtitle && <p className="text-muted-foreground mt-2">{subtitle}</p>}
+            {title && (
+              <div className="flex items-center gap-3 mb-1">
+                <div className="w-1 h-7 rounded-full" style={{ background: 'linear-gradient(180deg, #0ab4e6, #006fa0)' }} />
+                <h2 className="text-3xl font-black text-white tracking-tight">{title}</h2>
+              </div>
+            )}
+            {subtitle && <p className="text-sm mt-2 ml-4" style={{ color: 'rgba(255,255,255,0.45)' }}>{subtitle}</p>}
           </div>
         )}
         {children}
       </main>
+
+      {/* Thin footer line */}
+      <div className="h-[1px] w-full" style={{ background: 'linear-gradient(90deg, transparent, rgba(10,180,230,0.15), transparent)' }} />
     </div>
   );
 }
