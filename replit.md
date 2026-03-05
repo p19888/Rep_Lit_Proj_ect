@@ -16,8 +16,10 @@ A professional aviation-security themed web application for Securiport (SL) Limi
 - Forced password change on first login
 - Security question-based self-service password reset
 - Admin dashboard: CRUD employees, manage medical records, record salary deductions
-- Admin report page: medical utilization overview with threshold status and deduction tracking
-- Email notifications: automatic email when employee medical spending reaches threshold
+- Admin report page: medical utilization overview with threshold status, deduction tracking, date range period filter, PDF/print export
+- Employee report page: personal medical report with date range filter and PDF/print export
+- Email notifications: automatic email when employee medical spending reaches threshold (only for current/future records, not historical)
+- Historical data entry: medical records can be created with dates back to 2012; past records do not trigger email notifications
 - Employee email management: admin can set/update employee email addresses
 - Employee portal: view own records, dependants, salary deductions
 - Each employee has exactly 5 dependants (auto-created), medical records can belong to employee or a dependant
@@ -44,7 +46,8 @@ All currency amounts are stored as **integer cents** (multiply by 100 on save, d
 
 ## API Routes
 
-- `GET /api/admin/report` — Admin report with medical utilization and deduction status per employee
+- `GET /api/admin/report?from=YYYY-MM-DD&to=YYYY-MM-DD` — Admin report with medical utilization and deduction status per employee (optional date range filter)
+- `GET /api/employee/report?from=YYYY-MM-DD&to=YYYY-MM-DD` — Employee self-service report with records and deductions (optional date range filter)
 - `PATCH /api/employees/:id` — Update employee details (now includes email field)
 - Medical record creation triggers threshold check and email notification
 

@@ -102,6 +102,21 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
               </Link>
             )}
 
+            {user?.role === 'employee' && (
+              <Link href="/employee/report">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="transition-colors hover:text-white"
+                  style={{ border: '1px solid rgba(245,158,11,0.25)', color: 'rgba(245,158,11,0.8)' }}
+                  data-testid="link-my-report"
+                >
+                  <FileBarChart className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline text-[13px]">My Report</span>
+                </Button>
+              </Link>
+            )}
+
             {user && (
               <Link href={user.role === 'admin' ? '/admin/settings' : '/employee/settings'}>
                 <Button

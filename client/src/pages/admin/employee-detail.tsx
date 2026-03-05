@@ -29,7 +29,7 @@ export default function EmployeeDetail() {
   const updateDependant = useUpdateDependant(employeeId);
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({ description: "", amount: "", dependantId: "employee" });
+  const [formData, setFormData] = useState({ description: "", amount: "", dependantId: "employee", visitDate: new Date().toISOString().split('T')[0] });
 
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; description: string } | null>(null);
 
@@ -83,11 +83,11 @@ export default function EmployeeDetail() {
     e.preventDefault();
     const depId = formData.dependantId === "employee" ? null : parseInt(formData.dependantId);
     createRecord.mutate(
-      { description: formData.description, amount: Math.round(parseFloat(formData.amount) * 100), dependantId: depId },
+      { description: formData.description, amount: Math.round(parseFloat(formData.amount) * 100), dependantId: depId, visitDate: formData.visitDate },
       {
         onSuccess: () => {
           setIsAddDialogOpen(false);
-          setFormData({ description: "", amount: "", dependantId: "employee" });
+          setFormData({ description: "", amount: "", dependantId: "employee", visitDate: new Date().toISOString().split('T')[0] });
         },
       }
     );
@@ -387,6 +387,20 @@ export default function EmployeeDetail() {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Visit Date</Label>
+                    <Input
+                      required
+                      type="date"
+                      value={formData.visitDate}
+                      onChange={e => setFormData({ ...formData, visitDate: e.target.value })}
+                      min="2012-01-01"
+                      max={new Date().toISOString().split('T')[0]}
+                      className="bg-black/20 border-white/10"
+                      data-testid="input-visit-date"
+                    />
+                    <p className="text-xs text-muted-foreground">Historical records (before this month) will not trigger email notifications.</p>
                   </div>
                   <div className="space-y-2">
                     <Label>Description / Reason</Label>

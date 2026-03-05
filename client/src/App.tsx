@@ -17,6 +17,7 @@ import AdminReport from "@/pages/admin/report";
 import EmployeeDetail from "@/pages/admin/employee-detail";
 import EmployeeDashboard from "@/pages/employee/dashboard";
 import EmployeeSettings from "@/pages/employee/settings";
+import EmployeeReport from "@/pages/employee/report";
 
 // Protected Route Wrapper
 function ProtectedRoute({ 
@@ -88,6 +89,9 @@ function Router() {
       
       <Route path="/employee">
         {() => <ProtectedRoute component={EmployeeDashboard} allowedRole="employee" />}
+      </Route>
+      <Route path="/employee/report">
+        {() => <ProtectedRoute component={EmployeeReport} allowedRole="employee" />}
       </Route>
       <Route path="/employee/settings">
         {() => <ProtectedRoute component={EmployeeSettings} allowedRole="employee" />}

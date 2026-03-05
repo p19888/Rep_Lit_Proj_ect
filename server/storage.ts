@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { users, medicalRecords, salaryDeductions, dependants } from "@shared/schema";
 import type { User, InsertUser, MedicalRecord, InsertMedicalRecord, SalaryDeduction, Dependant, InsertDependant } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, gte, lte, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -61,6 +61,16 @@ export class DatabaseStorage implements IStorage {
   async getMedicalRecordsByEmployee(employeeId: number): Promise<MedicalRecord[]> {
     return await db.select().from(medicalRecords)
       .where(eq(medicalRecords.employeeId, employeeId))
+      .orderBy(medicalRecords.visitDate);
+  }
+
+  async getMedicalRecordsByEmployeeInRange(employeeId: number, from: Date, to: Date): Promise<MedicalRecord[]> {
+    return await db.select().from(medicalRecords)
+      .where(and(
+        eq(medicalRecords.employeeId, employeeId),
+        gte(medicalRecords.visitDate, from),
+        lte(medicalRecords.visitDate, to)
+      ))
       .orderBy(medicalRecords.visitDate);
   }
 

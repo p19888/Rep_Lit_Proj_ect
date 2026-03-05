@@ -438,6 +438,7 @@ export async function registerRoutes(
         description: z.string().min(1),
         amount: z.number().int().min(0),
         dependantId: z.number().int().nullable().optional(),
+        visitDate: z.string().optional(),
       });
       const input = bodySchema.parse(req.body);
 
@@ -446,28 +447,48 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Employee not found" });
       }
 
+      let recordDate = new Date();
+      if (input.visitDate) {
+        recordDate = new Date(input.visitDate);
+        if (isNaN(recordDate.getTime())) {
+          return res.status(400).json({ message: "Invalid visit date" });
+        }
+        const minDate = new Date('2012-01-01');
+        const maxDate = new Date();
+        maxDate.setHours(23, 59, 59, 999);
+        if (recordDate < minDate || recordDate > maxDate) {
+          return res.status(400).json({ message: "Visit date must be between 2012-01-01 and today" });
+        }
+      }
       const newRecord = await storage.createMedicalRecord({
         employeeId: empId,
         description: input.description,
         amount: input.amount,
         dependantId: input.dependantId ?? null,
+        visitDate: recordDate,
       });
 
-      const newTotalSpent = await getTotalSpent(empId);
-      const effectiveSpent = Math.max(0, newTotalSpent - (employee.deductedAmount || 0));
-      if (
-        employee.email &&
-        employee.medicalThreshold > 0 &&
-        effectiveSpent >= employee.medicalThreshold &&
-        !employee.thresholdNotified
-      ) {
-        await storage.updateUser(empId, { thresholdNotified: true });
-        sendThresholdNotification(
-          employee.email,
-          employee.name,
-          employee.medicalThreshold,
-          newTotalSpent
-        ).catch(console.error);
+      const now = new Date();
+      const currentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const isCurrentOrFuture = recordDate >= currentMonth;
+
+      if (isCurrentOrFuture) {
+        const newTotalSpent = await getTotalSpent(empId);
+        const effectiveSpent = Math.max(0, newTotalSpent - (employee.deductedAmount || 0));
+        if (
+          employee.email &&
+          employee.medicalThreshold > 0 &&
+          effectiveSpent >= employee.medicalThreshold &&
+          !employee.thresholdNotified
+        ) {
+          await storage.updateUser(empId, { thresholdNotified: true });
+          sendThresholdNotification(
+            employee.email,
+            employee.name,
+            employee.medicalThreshold,
+            newTotalSpent
+          ).catch(console.error);
+        }
       }
 
       res.status(201).json(newRecord);
@@ -562,11 +583,22 @@ export async function registerRoutes(
 
   app.get('/api/admin/report', requireAdmin, async (req, res) => {
     try {
+      const { from, to } = req.query as { from?: string; to?: string };
+      const fromDate = from ? new Date(from) : null;
+      const toDate = to ? new Date(to + 'T23:59:59.999Z') : null;
+
       const employees = await storage.getEmployees();
       const report = await Promise.all(
         employees.map(async (emp) => {
-          const totalSpent = await getTotalSpent(emp.id);
-          const effectiveSpent = Math.max(0, totalSpent - (emp.deductedAmount || 0));
+          let records;
+          if (fromDate && toDate) {
+            records = await storage.getMedicalRecordsByEmployeeInRange(emp.id, fromDate, toDate);
+          } else {
+            records = await storage.getMedicalRecordsByEmployee(emp.id);
+          }
+          const periodSpent = records.reduce((sum, r) => sum + r.amount, 0);
+          const totalSpentAll = await getTotalSpent(emp.id);
+          const effectiveSpent = Math.max(0, totalSpentAll - (emp.deductedAmount || 0));
           const excess = Math.max(0, effectiveSpent - emp.medicalThreshold);
           const deductions = await storage.getDeductionsByEmployee(emp.id);
           const totalDeducted = deductions.reduce((sum, d) => sum + d.amount, 0);
@@ -576,7 +608,7 @@ export async function registerRoutes(
             username: emp.username,
             email: emp.email,
             medicalThreshold: emp.medicalThreshold,
-            totalSpent,
+            totalSpent: fromDate && toDate ? periodSpent : totalSpentAll,
             effectiveSpent,
             excess,
             deductedAmount: emp.deductedAmount || 0,
@@ -587,6 +619,43 @@ export async function registerRoutes(
         })
       );
       res.json(report);
+    } catch (err) {
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  app.get('/api/employee/report', requireAuth, async (req, res) => {
+    try {
+      const user = req.user as any;
+      if (user.role !== 'employee') {
+        return res.status(401).json({ message: 'Unauthorized' });
+      }
+      const { from, to } = req.query as { from?: string; to?: string };
+      const fromDate = from ? new Date(from) : null;
+      const toDate = to ? new Date(to + 'T23:59:59.999Z') : null;
+
+      let records;
+      if (fromDate && toDate) {
+        records = await storage.getMedicalRecordsByEmployeeInRange(user.id, fromDate, toDate);
+      } else {
+        records = await storage.getMedicalRecordsByEmployee(user.id);
+      }
+
+      const deps = await storage.getDependantsByEmployee(user.id);
+      const deductions = await storage.getDeductionsByEmployee(user.id);
+      const totalSpent = records.reduce((sum: number, r: any) => sum + r.amount, 0);
+      const totalDeducted = deductions.reduce((sum: number, d: any) => sum + d.amount, 0);
+
+      res.json({
+        employee: { name: user.name, username: user.username, email: user.email, medicalThreshold: user.medicalThreshold },
+        records: records.map((r: any) => ({
+          ...r,
+          forName: r.dependantId ? (deps.find(d => d.id === r.dependantId)?.name || 'Dependant') : user.name,
+        })),
+        totalSpent,
+        totalDeducted,
+        deductions,
+      });
     } catch (err) {
       res.status(500).json({ message: 'Internal server error' });
     }

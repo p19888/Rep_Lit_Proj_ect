@@ -80,7 +80,7 @@ export const salaryDeductionsRelations = relations(salaryDeductions, ({ one }) =
 
 // === BASE SCHEMAS ===
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
-export const insertMedicalRecordSchema = createInsertSchema(medicalRecords).omit({ id: true, visitDate: true });
+export const insertMedicalRecordSchema = createInsertSchema(medicalRecords).omit({ id: true });
 export const insertSalaryDeductionSchema = createInsertSchema(salaryDeductions).omit({ id: true, createdAt: true });
 export const insertDependantSchema = createInsertSchema(dependants).omit({ id: true });
 
