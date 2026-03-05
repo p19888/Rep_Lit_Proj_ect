@@ -9,13 +9,15 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   name: text("name").notNull(),
-  role: text("role").notNull().default("employee"), // 'admin' | 'employee'
+  role: text("role").notNull().default("employee"),
   requirePasswordChange: boolean("require_password_change").notNull().default(true),
-  medicalThreshold: integer("medical_threshold").notNull().default(0), // in currency/cents
+  medicalThreshold: integer("medical_threshold").notNull().default(0),
   securityQuestion: text("security_question"),
   securityAnswer: text("security_answer"),
   deductedAmount: integer("deducted_amount").notNull().default(0),
   previousPassword: text("previous_password"),
+  email: text("email"),
+  thresholdNotified: boolean("threshold_notified").notNull().default(false),
 });
 
 export const dependants = pgTable("dependants", {

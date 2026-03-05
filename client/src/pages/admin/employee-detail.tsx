@@ -208,6 +208,7 @@ export default function EmployeeDetail() {
           <div>
             <h2 className="text-3xl font-display font-bold text-white tracking-tight">{employee.name}</h2>
             <p className="text-muted-foreground mt-1">@{employee.username}</p>
+            {employee.email && <p className="text-sm mt-0.5" style={{ color: 'rgba(10,180,230,0.7)' }}>{employee.email}</p>}
           </div>
 
           <div className="flex items-center gap-2">

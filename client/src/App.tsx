@@ -13,6 +13,7 @@ import ForgotPassword from "@/pages/forgot-password";
 import ChangePassword from "@/pages/change-password";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminSettings from "@/pages/admin/settings";
+import AdminReport from "@/pages/admin/report";
 import EmployeeDetail from "@/pages/admin/employee-detail";
 import EmployeeDashboard from "@/pages/employee/dashboard";
 import EmployeeSettings from "@/pages/employee/settings";
@@ -77,6 +78,9 @@ function Router() {
       </Route>
       <Route path="/admin/settings">
         {() => <ProtectedRoute component={AdminSettings} allowedRole="admin" />}
+      </Route>
+      <Route path="/admin/report">
+        {() => <ProtectedRoute component={AdminReport} allowedRole="admin" />}
       </Route>
       <Route path="/admin/employee/:id">
         {() => <ProtectedRoute component={EmployeeDetail} allowedRole="admin" />}

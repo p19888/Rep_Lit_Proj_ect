@@ -64,7 +64,7 @@ export function useUpdateEmployee() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: { name?: string; username?: string; medicalThreshold?: number } }) => {
+    mutationFn: async ({ id, data }: { id: number; data: { name?: string; username?: string; medicalThreshold?: number; email?: string | null } }) => {
       const url = buildUrl(api.employees.update.path, { id });
       const res = await fetch(url, {
         method: api.employees.update.method,

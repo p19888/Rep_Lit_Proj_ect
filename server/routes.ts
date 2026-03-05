@@ -10,6 +10,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import crypto from "crypto";
+import { sendThresholdNotification } from "./email";
 
 const PgSession = connectPgSimple(session);
 
@@ -288,7 +289,7 @@ export async function registerRoutes(
 
       const employee = await storage.createUser(newEmployeeData);
 
-      // Auto-create 3 dependants for every new employee
+      // Auto-create 5 dependants for every new employee
       for (const dep of DEFAULT_DEPENDANTS) {
         await storage.createDependant({ employeeId: employee.id, name: dep.name, relationship: dep.relationship });
       }
@@ -310,7 +311,10 @@ export async function registerRoutes(
   app.patch('/api/employees/:id', requireAdmin, async (req, res) => {
     try {
       const empId = Number(req.params.id);
-      const input = api.employees.update.input.parse(req.body);
+      const inputSchema = api.employees.update.input.extend({
+        email: z.string().email().nullable().optional(),
+      });
+      const input = inputSchema.parse(req.body);
 
       const employee = await storage.getUser(empId);
       if (!employee || employee.role !== 'employee') {
@@ -322,10 +326,13 @@ export async function registerRoutes(
         if (existing) return res.status(400).json({ message: 'Username already taken', field: 'username' });
       }
 
+      const thresholdChanged = input.medicalThreshold !== undefined && input.medicalThreshold !== employee.medicalThreshold;
       const updatedEmployee = await storage.updateUser(empId, {
         ...(input.name && { name: input.name }),
         ...(input.username && { username: input.username }),
         ...(input.medicalThreshold !== undefined && { medicalThreshold: input.medicalThreshold }),
+        ...(input.email !== undefined && { email: input.email }),
+        ...(thresholdChanged && { thresholdNotified: false }),
       });
       const { password: _, ...empWithoutPassword } = updatedEmployee;
       res.json({ ...empWithoutPassword, totalSpent: await getTotalSpent(updatedEmployee.id) });
@@ -445,6 +452,24 @@ export async function registerRoutes(
         amount: input.amount,
         dependantId: input.dependantId ?? null,
       });
+
+      const newTotalSpent = await getTotalSpent(empId);
+      const effectiveSpent = Math.max(0, newTotalSpent - (employee.deductedAmount || 0));
+      if (
+        employee.email &&
+        employee.medicalThreshold > 0 &&
+        effectiveSpent >= employee.medicalThreshold &&
+        !employee.thresholdNotified
+      ) {
+        await storage.updateUser(empId, { thresholdNotified: true });
+        sendThresholdNotification(
+          employee.email,
+          employee.name,
+          employee.medicalThreshold,
+          newTotalSpent
+        ).catch(console.error);
+      }
+
       res.status(201).json(newRecord);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -522,7 +547,9 @@ export async function registerRoutes(
         return res.status(404).json({ message: 'Employee not found' });
       }
       const updated = await storage.recordDeduction(empId, amount, deductionMonth, note);
-      const { password: _, ...empWithoutPassword } = updated;
+      await storage.updateUser(empId, { thresholdNotified: false });
+      const refreshed = await storage.getUser(empId);
+      const { password: _, ...empWithoutPassword } = refreshed!;
       res.json({ ...empWithoutPassword, totalSpent: await getTotalSpent(updated.id) });
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -530,6 +557,38 @@ export async function registerRoutes(
       } else {
         res.status(500).json({ message: 'Internal server error' });
       }
+    }
+  });
+
+  app.get('/api/admin/report', requireAdmin, async (req, res) => {
+    try {
+      const employees = await storage.getEmployees();
+      const report = await Promise.all(
+        employees.map(async (emp) => {
+          const totalSpent = await getTotalSpent(emp.id);
+          const effectiveSpent = Math.max(0, totalSpent - (emp.deductedAmount || 0));
+          const excess = Math.max(0, effectiveSpent - emp.medicalThreshold);
+          const deductions = await storage.getDeductionsByEmployee(emp.id);
+          const totalDeducted = deductions.reduce((sum, d) => sum + d.amount, 0);
+          return {
+            id: emp.id,
+            name: emp.name,
+            username: emp.username,
+            email: emp.email,
+            medicalThreshold: emp.medicalThreshold,
+            totalSpent,
+            effectiveSpent,
+            excess,
+            deductedAmount: emp.deductedAmount || 0,
+            totalDeducted,
+            salaryDeducted: totalDeducted > 0,
+            thresholdReached: effectiveSpent >= emp.medicalThreshold && emp.medicalThreshold > 0,
+          };
+        })
+      );
+      res.json(report);
+    } catch (err) {
+      res.status(500).json({ message: 'Internal server error' });
     }
   });
 

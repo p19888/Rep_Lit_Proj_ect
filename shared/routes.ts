@@ -27,6 +27,8 @@ const userResponseSchema = z.object({
   medicalThreshold: z.number(),
   deductedAmount: z.number().optional().default(0),
   totalSpent: z.number().optional(),
+  email: z.string().nullable().optional(),
+  thresholdNotified: z.boolean().optional(),
 });
 
 const medicalRecordResponseSchema = z.custom<typeof medicalRecords.$inferSelect>();

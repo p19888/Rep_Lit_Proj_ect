@@ -20,12 +20,12 @@ export default function AdminDashboard() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
 
-  const [addFormData, setAddFormData] = useState({ name: "", username: "", password: "", medicalThreshold: "" });
+  const [addFormData, setAddFormData] = useState({ name: "", username: "", password: "", medicalThreshold: "", email: "" });
   const [showPassword, setShowPassword] = useState(false);
 
   // Edit state
   const [editTarget, setEditTarget] = useState<UserResponse | null>(null);
-  const [editForm, setEditForm] = useState({ name: "", username: "", medicalThreshold: "" });
+  const [editForm, setEditForm] = useState({ name: "", username: "", medicalThreshold: "", email: "" });
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState<UserResponse | null>(null);
@@ -36,11 +36,12 @@ export default function AdminDashboard() {
       {
         ...addFormData,
         medicalThreshold: Math.round(parseFloat(addFormData.medicalThreshold)),
+        email: addFormData.email || undefined,
       },
       {
         onSuccess: () => {
           setIsAddDialogOpen(false);
-          setAddFormData({ name: "", username: "", password: "", medicalThreshold: "" });
+          setAddFormData({ name: "", username: "", password: "", medicalThreshold: "", email: "" });
         },
       }
     );
@@ -52,6 +53,7 @@ export default function AdminDashboard() {
       name: emp.name,
       username: emp.username,
       medicalThreshold: String(emp.medicalThreshold / 100),
+      email: emp.email || "",
     });
   };
 
@@ -65,6 +67,7 @@ export default function AdminDashboard() {
           name: editForm.name,
           username: editForm.username,
           medicalThreshold: Math.round(parseFloat(editForm.medicalThreshold) * 100),
+          email: editForm.email || null,
         },
       },
       { onSuccess: () => setEditTarget(null) }
@@ -161,6 +164,11 @@ export default function AdminDashboard() {
                 <Label>Medical Threshold (SLL)</Label>
                 <Input required type="number" step="1" min="0" value={addFormData.medicalThreshold} onChange={e => setAddFormData({ ...addFormData, medicalThreshold: e.target.value })} className="bg-black/20 border-white/10" placeholder="1000000" data-testid="input-threshold" />
               </div>
+              <div className="space-y-2">
+                <Label>Email Address <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                <Input type="email" value={addFormData.email} onChange={e => setAddFormData({ ...addFormData, email: e.target.value })} className="bg-black/20 border-white/10" placeholder="employee@example.com" data-testid="input-email" />
+                <p className="text-xs text-muted-foreground">For threshold notifications.</p>
+              </div>
               <Button type="submit" className="w-full mt-2" disabled={createEmployee.isPending} data-testid="button-create-employee">
                 {createEmployee.isPending ? "Creating..." : "Create Employee"}
               </Button>
@@ -193,6 +201,11 @@ export default function AdminDashboard() {
             <div className="space-y-2">
               <Label>Medical Threshold (SLL)</Label>
               <Input required type="number" step="1" min="0" value={editForm.medicalThreshold} onChange={e => setEditForm({ ...editForm, medicalThreshold: e.target.value })} className="bg-black/20 border-white/10" data-testid="input-edit-threshold" />
+            </div>
+            <div className="space-y-2">
+              <Label>Email Address</Label>
+              <Input type="email" value={editForm.email} onChange={e => setEditForm({ ...editForm, email: e.target.value })} className="bg-black/20 border-white/10" placeholder="employee@example.com" data-testid="input-edit-email" />
+              <p className="text-xs text-muted-foreground">Used for medical threshold notifications.</p>
             </div>
             <Button type="submit" className="w-full mt-2 bg-primary" disabled={updateEmployee.isPending} data-testid="button-save-employee">
               {updateEmployee.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Changes"}

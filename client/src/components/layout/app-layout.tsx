@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { useAuth, useLogout } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Settings, Plane } from "lucide-react";
+import { LogOut, User as UserIcon, Settings, Plane, FileBarChart } from "lucide-react";
 import { useLocation, Link } from "wouter";
 
 interface AppLayoutProps {
@@ -87,7 +87,21 @@ export function AppLayout({ children, title, subtitle }: AppLayoutProps) {
               </div>
             )}
 
-            {/* Settings */}
+            {user?.role === 'admin' && (
+              <Link href="/admin/report">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="transition-colors hover:text-white"
+                  style={{ border: '1px solid rgba(245,158,11,0.25)', color: 'rgba(245,158,11,0.8)' }}
+                  data-testid="link-report"
+                >
+                  <FileBarChart className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline text-[13px]">Report</span>
+                </Button>
+              </Link>
+            )}
+
             {user && (
               <Link href={user.role === 'admin' ? '/admin/settings' : '/employee/settings'}>
                 <Button

@@ -8,6 +8,7 @@ A professional aviation-security themed web application for Securiport (SL) Limi
 - **Backend**: Express.js + TypeScript
 - **Database**: PostgreSQL via Drizzle ORM
 - **Auth**: Passport.js (local strategy) + express-session stored in PostgreSQL
+- **Email**: Nodemailer (SMTP-based, env vars: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SMTP_SECURE)
 
 ## Key Features
 
@@ -15,22 +16,44 @@ A professional aviation-security themed web application for Securiport (SL) Limi
 - Forced password change on first login
 - Security question-based self-service password reset
 - Admin dashboard: CRUD employees, manage medical records, record salary deductions
+- Admin report page: medical utilization overview with threshold status and deduction tracking
+- Email notifications: automatic email when employee medical spending reaches threshold
+- Employee email management: admin can set/update employee email addresses
 - Employee portal: view own records, dependants, salary deductions
-- Each employee has exactly 3 dependants (auto-created), medical records can belong to employee or a dependant
+- Each employee has exactly 5 dependants (auto-created), medical records can belong to employee or a dependant
 - Salary deduction tracking when expenses exceed threshold
 - All amounts stored in cents (integer), displayed as SLL (Sierra Leone Leone)
+- CSV export of medical utilization report
 
 ## Database Tables
 
-- `users` — employees and admins
-- `dependants` — 3 per employee (Dependant 1/2/3, renameable)
+- `users` — employees and admins (includes `email` and `threshold_notified` fields)
+- `dependants` — 5 per employee (Dependant 1-5, renameable)
 - `medical_records` — with nullable `dependant_id` FK; null = employee's own record
 - `salary_deductions` — per-month deductions linked to an employee
 - `session` — express-session store
 
+## Default Credentials
+
+- Admin: username `admin`, password `SecuriportAdmin@123`
+- Employee default: `Securiport@123` (forced change on first login)
+
 ## Amount Handling
 
 All currency amounts are stored as **integer cents** (multiply by 100 on save, divide by 100 for display). Currency displayed as SLL.
+
+## API Routes
+
+- `GET /api/admin/report` — Admin report with medical utilization and deduction status per employee
+- `PATCH /api/employees/:id` — Update employee details (now includes email field)
+- Medical record creation triggers threshold check and email notification
+
+## Email Notification
+
+When a medical record is created and the employee's effective spending reaches/exceeds their threshold:
+1. System marks employee as `thresholdNotified = true`
+2. If SMTP is configured, sends email warning about threshold being reached
+3. If SMTP is not configured, logs the notification to console
 
 ## Workflows
 
