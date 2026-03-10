@@ -277,7 +277,7 @@ export async function registerRoutes(
       const baseInput = api.employees.create.input.parse(req.body);
       const newEmployeeData = {
         ...baseInput,
-        password: hashPassword("Securiport@123"),
+        password: hashPassword("Changeme123"),
         role: "employee",
         requirePasswordChange: true,
       };

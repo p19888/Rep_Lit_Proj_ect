@@ -38,7 +38,7 @@ A professional aviation-security themed web application for Securiport (SL) Limi
 ## Default Credentials
 
 - Admin: username `admin`, password `SecuriportAdmin@123`
-- Employee default: `Securiport@123` (forced change on first login)
+- Employee default: `Changeme123` (forced change on first login)
 
 ## Amount Handling
 
