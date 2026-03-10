@@ -45,3 +45,11 @@ waitForPort = 5000
 
 [agent]
 integrations = ["github:1.0.0"]
+
+[userenv]
+
+[userenv.shared]
+SMTP_HOST = "smtp.office365.com"
+SMTP_PORT = "587"
+SMTP_FROM = "medical.fna@securiport.com"
+SMTP_SECURE = "false"
