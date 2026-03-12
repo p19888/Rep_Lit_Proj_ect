@@ -10,7 +10,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import crypto from "crypto";
-import { sendThresholdNotification } from "./email";
+import { sendThresholdNotification, sendDeductionNotification } from "./email";
 
 const PgSession = connectPgSimple(session);
 
@@ -571,7 +571,21 @@ export async function registerRoutes(
       await storage.updateUser(empId, { thresholdNotified: false });
       const refreshed = await storage.getUser(empId);
       const { password: _, ...empWithoutPassword } = refreshed!;
-      res.json({ ...empWithoutPassword, totalSpent: await getTotalSpent(updated.id) });
+      const totalSpentAfter = await getTotalSpent(empId);
+      const effectiveSpentAfter = Math.max(0, totalSpentAfter - (refreshed!.deductedAmount || 0));
+      const remainingExcess = Math.max(0, effectiveSpentAfter - (refreshed!.medicalThreshold || 0));
+      if (employee.email) {
+        const allDeductions = await storage.getDeductionsByEmployee(empId);
+        const totalDeducted = allDeductions.reduce((sum, d) => sum + d.amount, 0);
+        sendDeductionNotification(
+          employee.email,
+          employee.name,
+          amount,
+          totalDeducted,
+          remainingExcess
+        ).catch((err) => console.error("[EMAIL] Deduction notification error:", err));
+      }
+      res.json({ ...empWithoutPassword, totalSpent: totalSpentAfter });
     } catch (err) {
       if (err instanceof z.ZodError) {
         res.status(400).json({ message: err.errors[0].message });
