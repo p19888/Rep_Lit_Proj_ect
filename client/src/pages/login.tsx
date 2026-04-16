@@ -3,7 +3,7 @@ import { useLogin } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Eye, EyeOff, Shield, Plane } from "lucide-react";
+import { Loader2, Eye, EyeOff, Shield, HeartPulse } from "lucide-react";
 import { Link } from "wouter";
 import aviationBg from "@assets/image_1771854952322.png";
 
@@ -74,29 +74,29 @@ export default function Login() {
                 SECURIPORT
               </h1>
               <p className="text-[22px] font-light tracking-wide" style={{ color: 'rgba(255,255,255,0.7)' }}>
-                Aviation Security Intelligence
+                Medical Expense Management
               </p>
             </div>
 
             <p className="text-sm leading-relaxed max-w-[360px]" style={{ color: 'rgba(255,255,255,0.4)' }}>
-              Advanced biometric and identity management solutions protecting Sierra Leone's aviation infrastructure, borders, and national security interests.
+              Comprehensive employee medical expense tracking and threshold management, ensuring transparent healthcare benefit administration across Securiport (SL) Limited.
             </p>
 
             {/* Metrics strip */}
             <div className="flex gap-0 pt-2">
               <div className="pr-8">
                 <div className="text-3xl font-black" style={{ color: '#0ab4e6' }}>24/7</div>
-                <div className="text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>Live Monitoring</div>
+                <div className="text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>Live Tracking</div>
               </div>
               <div className="border-l px-8" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-                <div className="text-3xl font-black text-white">ISO</div>
-                <div className="text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>Certified</div>
+                <div className="text-3xl font-black text-white">100%</div>
+                <div className="text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>Secure Data</div>
               </div>
               <div className="border-l pl-8" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
                 <div className="text-3xl font-black text-white flex items-center gap-2">
-                  <Plane className="w-7 h-7" style={{ color: '#0ab4e6' }} />
+                  <HeartPulse className="w-7 h-7" style={{ color: '#0ab4e6' }} />
                 </div>
-                <div className="text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>Aviation Grade</div>
+                <div className="text-[10px] tracking-[0.2em] uppercase mt-1" style={{ color: 'rgba(255,255,255,0.3)' }}>Medical Grade</div>
               </div>
             </div>
           </div>
